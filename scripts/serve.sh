@@ -6,4 +6,4 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 [[ -x .venv/bin/python3 ]] && export PATH="$PWD/.venv/bin:$PATH"
-exec go run ./cmd/tutor -serve -addr="${DSATUTOR_ADDR:-:8080}"
+exec go run ./cmd/tutor -serve -addr="${DSATUTOR_ADDR:-127.0.0.1:8080}"

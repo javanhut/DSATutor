@@ -32,3 +32,28 @@ func TestIndexServedAtRoot(t *testing.T) {
 		t.Error("GET / did not return the index page")
 	}
 }
+
+// A page on another site must not be able to make the browser POST to this
+// server: /api/sandbox/execute runs code on the host.
+func TestCrossSitePostsAreRejected(t *testing.T) {
+	s := NewServer(nil)
+	body := `{"code":"print(1)"}`
+
+	req := httptest.NewRequest(http.MethodPost, "/api/sandbox/execute", strings.NewReader(body))
+	req.Header.Set("Content-Type", "text/plain")
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	req.Header.Set("Origin", "https://evil.example")
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Errorf("cross-site POST = %d, want 403", rec.Code)
+	}
+
+	req = httptest.NewRequest(http.MethodPost, "/api/sandbox/execute", strings.NewReader(body))
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	rec = httptest.NewRecorder()
+	s.ServeHTTP(rec, req)
+	if rec.Code == http.StatusForbidden {
+		t.Error("same-origin POST was rejected")
+	}
+}

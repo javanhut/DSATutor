@@ -8,7 +8,7 @@ DSATutor can be deployed as a Docker container for easy distribution and deploym
 
 ```bash
 docker pull yourusername/dsatutor:latest
-docker run -p 8080:8080 yourusername/dsatutor:latest
+docker run -p 127.0.0.1:8080:8080 yourusername/dsatutor:latest
 ```
 
 Then open http://localhost:8080 in your browser.
@@ -17,7 +17,7 @@ Then open http://localhost:8080 in your browser.
 
 ```bash
 docker build --pull -t dsatutor .
-docker run -p 8080:8080 dsatutor
+docker run -p 127.0.0.1:8080:8080 dsatutor
 ```
 
 `--pull` fetches the newest Oxigen release (see [Image Details](#image-details));
@@ -30,17 +30,19 @@ with podman use `podman build --pull=always`.
 The default port is 8080. To use a different host port:
 
 ```bash
-docker run -p 3000:8080 dsatutor
+docker run -p 127.0.0.1:3000:8080 dsatutor
 ```
 
-This maps host port 3000 to container port 8080.
+This maps host port 3000 to container port 8080. Keep the `127.0.0.1:`
+prefix: the app runs learner code, so it shouldn't be reachable from other
+machines.
 
 ### Custom Container Port
 
 To change the port inside the container, override the CMD:
 
 ```bash
-docker run -p 9000:9000 dsatutor -serve -addr=:9000
+docker run -p 127.0.0.1:9000:9000 dsatutor -serve -addr=:9000
 ```
 
 ## Development with Docker Compose

@@ -23,6 +23,7 @@ var staticSub, _ = fs.Sub(staticFiles, "static")
 type Server struct {
 	chapters       []chapter.Chapter
 	mux            *http.ServeMux
+	handler        http.Handler // mux behind the request guards
 	practiceServer *PracticeServer
 	tts            *tts.Service
 	tutor          *tutor.Client
@@ -49,16 +50,21 @@ func NewServerWithPractice(chapters []chapter.Chapter, problemLoader *practice.P
 	return s
 }
 
+// maxBodyBytes caps every request body; the largest legitimate one is a
+// recorded question for transcription.
+const maxBodyBytes = maxRecordingBytes
+
 // ServeHTTP satisfies http.Handler.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	s.mux.ServeHTTP(w, r)
+	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+	s.handler.ServeHTTP(w, r)
 }
 
 // Listen starts the HTTP server.
 func (s *Server) Listen(addr string) error {
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           s.mux,
+		Handler:           s,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("Web UI listening on %s\n", addr)
@@ -88,6 +94,10 @@ func (s *Server) routes() {
 
 	s.mux.HandleFunc("/", s.handleIndex)
 	s.mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.FS(staticSub))))
+
+	// The API runs learner code. Without this, any website open in the
+	// browser could POST to localhost and run code on this machine.
+	s.handler = http.NewCrossOriginProtection().Handler(s.mux)
 }
 
 func (s *Server) handleChapters(w http.ResponseWriter, r *http.Request) {

@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"dsatutor/internal/judge"
@@ -31,8 +32,6 @@ func (ps *PracticeServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/practice/hints/", ps.handleGetHint)
 	mux.HandleFunc("/api/practice/solution/", ps.handleGetSolution)
 	mux.HandleFunc("/api/practice/solution-viz/", ps.handleVisualizeSolution)
-	mux.HandleFunc("/api/practice/progress/export", ps.handleExportProgress)
-	mux.HandleFunc("/api/practice/progress/import", ps.handleImportProgress)
 }
 
 // handleListProblems returns all problems or filtered results.
@@ -232,7 +231,7 @@ func (ps *PracticeServer) handleRunCode(w http.ResponseWriter, r *http.Request) 
 func pickTestCase(problem *practice.Problem, id string, index *int) *practice.TestCase {
 	if id != "" {
 		for i := range problem.TestCases {
-			if problem.TestCases[i].ID == id {
+			if problem.TestCases[i].ID == id && !problem.TestCases[i].Hidden {
 				return &problem.TestCases[i]
 			}
 		}
@@ -355,12 +354,10 @@ func (ps *PracticeServer) handleGetHint(w http.ResponseWriter, r *http.Request) 
 	}
 
 	problemID := parts[0]
-	level := 1
-	if len(parts) > 1 {
-		if _, err := json.Number(parts[1]).Int64(); err == nil {
-			lvl, _ := json.Number(parts[1]).Int64()
-			level = int(lvl)
-		}
+	level, err := strconv.Atoi(parts[1])
+	if err != nil {
+		http.Error(w, "Hint level must be a number", http.StatusBadRequest)
+		return
 	}
 
 	problem, err := ps.loader.GetProblem(problemID)
@@ -466,55 +463,4 @@ func (ps *PracticeServer) handleVisualizeSolution(w http.ResponseWriter, r *http
 	}
 
 	writeJSON(w, http.StatusOK, runOne(problem, problem.Solution.Code, "python", testCase))
-}
-
-// handleExportProgress exports user progress as JSON.
-func (ps *PracticeServer) handleExportProgress(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Progress is stored client-side, this endpoint just validates the format
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{
-		"message": "Export progress from browser localStorage",
-		"key":     "dsa-practice-progress",
-	})
-}
-
-// handleImportProgress validates and echoes back imported progress.
-func (ps *PracticeServer) handleImportProgress(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	var progress practice.UserProgress
-	if err := json.NewDecoder(r.Body).Decode(&progress); err != nil {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{
-			"error": "Invalid progress format: " + err.Error(),
-		})
-		return
-	}
-
-	// Validate problem IDs exist
-	for problemID := range progress.SolvedProblems {
-		if _, err := ps.loader.GetProblem(problemID); err != nil {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]string{
-				"error": "Unknown problem ID: " + problemID,
-			})
-			return
-		}
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"valid":    true,
-		"progress": progress,
-	})
 }

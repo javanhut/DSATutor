@@ -163,9 +163,7 @@ func failed(msg string) *ExecuteResponse {
 func runOxigen(dir, file string, timeout int) ([]byte, []byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeout)*time.Millisecond)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, OxigenBinary, file)
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "NO_COLOR=1")
+	cmd := isolatedCommand(ctx, dir, OxigenBinary, file)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

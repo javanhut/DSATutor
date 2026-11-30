@@ -18,7 +18,9 @@ func main() {
 	loadPath := flag.String("load", "", "load chapters from a JSON file (overrides built-in templates)")
 	playChapter := flag.Int("play", 0, "play the first storyboard for a chapter number")
 	serve := flag.Bool("serve", false, "start the web UI server")
-	addr := flag.String("addr", ":8080", "address for web UI (use with -serve)")
+	// Loopback by default: the server runs learner code, so it must not be
+	// reachable from the network unless someone asks for that on purpose.
+	addr := flag.String("addr", "127.0.0.1:8080", "address for web UI (use with -serve)")
 	flag.Parse()
 
 	chapters := chapter.DefaultChapters()
@@ -46,18 +48,7 @@ func main() {
 	}
 
 	if *serve {
-		// Initialize practice problem loader
-		problemLoader := practice.NewProblemLoader(practice.ProblemsFS, practice.ProblemsBasePath)
-		if err := problemLoader.Load(); err != nil {
-			log.Printf("Warning: Could not load practice problems: %v", err)
-			// Continue without practice problems
-			server := web.NewServer(registry.All())
-			if err := server.Listen(*addr); err != nil {
-				log.Fatalf("serve: %v", err)
-			}
-			return
-		}
-
+		problemLoader := practice.NewProblemLoader()
 		stats := problemLoader.GetStats()
 		log.Printf("Loaded %d practice problems (Easy: %d, Medium: %d, Hard: %d)",
 			stats["total"], stats["easy"], stats["medium"], stats["hard"])

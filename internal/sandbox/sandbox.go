@@ -1,5 +1,14 @@
-// Package sandbox provides secure Python code execution with tracing
-// for DSA visualization.
+// Package sandbox runs untrusted Python and Oxigen code with tracing for DSA
+// visualization.
+//
+// The boundary is layered, because no single layer holds everywhere:
+//   - macOS: sandbox-exec denies network, fork/exec and file writes in the
+//     kernel (see isolatedCommand).
+//   - Python everywhere: tracer.py installs a deny-by-default audit hook and
+//     rlimits before user code runs (see harden in tracer.py).
+//   - Docker: the container runs as an unprivileged user, so the rlimits bind.
+//
+// ValidateCode is a friendly early rejection, not a security control.
 package sandbox
 
 import (
@@ -10,8 +19,41 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"time"
 )
+
+// seatbeltProfile is the macOS sandbox for user code: everything a normal
+// process may do, minus the network, starting processes and writing files.
+const seatbeltProfile = `(version 1)
+(allow default)
+(deny network*)
+(deny process-fork)
+(deny file-write*)
+(allow file-write* (literal "/dev/null"))`
+
+// isolatedCommand builds the command that runs untrusted code. The child gets
+// no inherited environment (it may hold secrets), and on macOS it runs under
+// sandbox-exec.
+// ponytail: Linux has no unprivileged equivalent here; add bwrap/nsjail when
+// running outside Docker on a shared Linux host matters.
+func isolatedCommand(ctx context.Context, dir, name string, args ...string) *exec.Cmd {
+	if runtime.GOOS == "darwin" {
+		if sb, err := exec.LookPath("sandbox-exec"); err == nil {
+			args = append([]string{"-p", seatbeltProfile, name}, args...)
+			name = sb
+		}
+	}
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Dir = dir
+	cmd.Env = []string{
+		"PATH=" + os.Getenv("PATH"),
+		"HOME=" + dir,
+		"PYTHONDONTWRITEBYTECODE=1",
+		"NO_COLOR=1",
+	}
+	return cmd
+}
 
 //go:embed tracer.py harness.py dsa_helpers.py
 var sandboxFiles embed.FS
@@ -200,10 +242,7 @@ func Execute(req ExecuteRequest) (*ExecuteResponse, error) {
 		args = append(args, "--no-trace")
 	}
 
-	cmd := exec.CommandContext(ctx, "python3", args...)
-	cmd.Dir = tmpDir
-
-	output, err := cmd.Output()
+	output, err := isolatedCommand(ctx, tmpDir, "python3", args...).Output()
 	if err != nil {
 		if ctx.Err() == context.DeadlineExceeded {
 			return &ExecuteResponse{

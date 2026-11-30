@@ -275,14 +275,23 @@ bfs(graph, 'A')
 
 ## Limitations
 
-### Security Restrictions
+### Security
 
-For security, the following are blocked:
-- File I/O operations (`open`, file paths)
-- System access (`os`, `sys`, `subprocess`)
-- Network operations (`socket`, `urllib`, `requests`)
-- Code execution (`exec`, `eval`, `compile`)
-- Import manipulation (`__import__`, `importlib`)
+User code is untrusted, and the checks before it runs (blocked imports,
+builtins and dunder patterns in `security.go`) only give friendly errors:
+source-text checks can always be worked around. What actually holds:
+
+| Layer | Where | What it stops |
+|-------|-------|---------------|
+| `sandbox-exec` (Seatbelt) | macOS | Network, starting processes, writing files: enforced by the kernel |
+| Audit hook (`harden` in `tracer.py`) | All platforms | Every audit event except running code: `open`, imports, `os.*`, `socket.*`, `subprocess.*`, `ctypes.*`, rewriting functions |
+| rlimits | Linux / Docker as non-root | Forking (`RLIMIT_NPROC`), file writes (`RLIMIT_FSIZE`), memory over 1 GiB (`RLIMIT_AS`) |
+| Empty environment | All platforms | Reading secrets from environment variables |
+| Loopback bind + cross-origin protection | Web server | Other machines and other websites reaching `/api/sandbox/execute` |
+
+On Linux outside Docker only the audit hook and rlimits stand between user
+code and the host. Don't expose the server on a shared Linux machine.
+`internal/sandbox/sandbox_test.go` runs known escapes and fails if any works.
 
 ### Resource Limits
 
@@ -293,6 +302,7 @@ For security, the following are blocked:
 | Recursion depth | 20,000 |
 | Code size | 10 KB |
 | Output size | 10 KB |
+| Memory | 1 GiB (Linux; macOS doesn't enforce `RLIMIT_AS`) |
 
 ### Blocked Patterns
 

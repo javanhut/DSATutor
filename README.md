@@ -106,7 +106,7 @@ with no network or no Ollama the app runs with whatever voices it has.
 
 ```bash
 # Start web server on custom port
-go run ./cmd/tutor -serve -addr :3000
+go run ./cmd/tutor -serve -addr 127.0.0.1:3000
 
 # Export chapters to JSON
 go run ./cmd/tutor -export chapters.json
