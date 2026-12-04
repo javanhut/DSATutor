@@ -11,8 +11,11 @@ import json
 import copy
 import io
 import math
+import types
 from contextlib import redirect_stdout, redirect_stderr
 from typing import Any, Dict, List, Optional, Set, Tuple
+
+import harness  # imported now: imports are blocked once harden() runs
 
 # Maximum steps recorded for visualization. Execution keeps going after this;
 # only the recording stops, so long-running correct code still gets checked.
@@ -26,6 +29,34 @@ MAX_SERIALIZE_DEPTH = 10
 
 # Maximum array/list size to serialize
 MAX_COLLECTION_SIZE = 100
+
+
+# Memory cap for user code where the OS enforces RLIMIT_AS (Linux).
+MEMORY_LIMIT = 1 << 30
+
+
+def _sandbox_guard(event, args):
+    """Audit hook: deny by default. These are the only events solutions need;
+    everything that touches the OS (open, import, os.*, socket.*,
+    subprocess.*, ctypes.*) or rewires the interpreter (setting __code__,
+    building functions, sys._getframe) is refused. The allowed set is a
+    constant inside the code object, so user code can't edit it."""
+    if event not in {'exec', 'compile', 'object.__getattr__', 'builtins.id', 'sys.settrace'}:
+        raise PermissionError(f"{event} is not allowed in the sandbox")
+
+
+def harden():
+    """One-way lockdown before untrusted code runs: audit hooks can't be
+    removed, and lowered hard limits can't be raised by a non-root process."""
+    import resource
+    for limit, value in ((resource.RLIMIT_NPROC, 0),         # no fork/exec
+                         (resource.RLIMIT_FSIZE, 0),         # no file writes
+                         (resource.RLIMIT_AS, MEMORY_LIMIT)):
+        try:
+            resource.setrlimit(limit, (value, value))
+        except (ValueError, OSError):
+            pass  # not supported here (macOS RLIMIT_AS); the other layers still hold
+    sys.addaudithook(_sandbox_guard)
 
 
 class ListNode:
@@ -143,7 +174,6 @@ class DSATracer:
 
     def serialize_variables(self, variables: Dict[str, Any]) -> Dict[str, Any]:
         """Serialize variables to JSON-safe format."""
-        import types
         result = {}
         for name, value in variables.items():
             # Skip modules and class types - only show actual data
@@ -547,6 +577,7 @@ class DSATracer:
 
         try:
             sys.setrecursionlimit(RECURSION_LIMIT)
+            harden()
 
             # Problem-specific definitions (e.g. LeetCode's Node class) run untraced
             prelude = (self.harness or {}).get('prelude')
@@ -563,7 +594,6 @@ class DSATracer:
             with redirect_stdout(stdout_capture), redirect_stderr(stderr_capture):
                 exec(code_obj, exec_globals)
                 if self.harness:
-                    import harness
                     result, verdict = harness.run_case(self.harness, exec_globals, safe_builtins)
                     has_result = True
 

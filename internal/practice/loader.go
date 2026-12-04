@@ -1,117 +1,27 @@
 package practice
 
 import (
-	"embed"
-	"encoding/json"
 	"fmt"
-	"io/fs"
-	"log"
 	"sort"
 	"strings"
 )
 
-// ProblemLoader handles loading problems from embedded Go code and optional JSON files.
+// ProblemLoader indexes the built-in problems (EmbeddedProblems).
 type ProblemLoader struct {
 	problems   map[string]*Problem
 	categories []Category
-	embedFS    embed.FS
-	basePath   string
 }
 
-// NewProblemLoader creates a new loader.
-func NewProblemLoader(embedFS embed.FS, basePath string) *ProblemLoader {
-	return &ProblemLoader{
-		problems:   make(map[string]*Problem),
+// NewProblemLoader indexes every embedded problem by ID.
+func NewProblemLoader() *ProblemLoader {
+	pl := &ProblemLoader{
+		problems:   make(map[string]*Problem, len(EmbeddedProblems)),
 		categories: Blind75Categories,
-		embedFS:    embedFS,
-		basePath:   basePath,
 	}
-}
-
-// Load loads all problems - first from embedded Go code, then from any JSON files.
-func (pl *ProblemLoader) Load() error {
-	// Step 1: Load embedded problems from Go code
 	for _, p := range EmbeddedProblems {
 		pl.problems[p.ID] = p
 	}
-	log.Printf("Loaded %d embedded problems", len(EmbeddedProblems))
-
-	// Step 2: Try to load additional problems from JSON files (optional)
-	pl.loadJSONProblems()
-
-	log.Printf("Total problems loaded: %d", len(pl.problems))
-	return nil
-}
-
-// loadJSONProblems attempts to load additional problems from JSON files.
-// These are optional and can extend the embedded problems.
-func (pl *ProblemLoader) loadJSONProblems() {
-	// Try to find and load custom problems from the embedded filesystem
-	err := fs.WalkDir(pl.embedFS, pl.basePath, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return nil // Skip errors
-		}
-		if d.IsDir() || !strings.HasSuffix(path, ".json") {
-			return nil
-		}
-		// Skip index.json and categories.json
-		if strings.HasSuffix(path, "index.json") || strings.HasSuffix(path, "categories.json") {
-			return nil
-		}
-
-		data, err := pl.embedFS.ReadFile(path)
-		if err != nil {
-			log.Printf("Warning: Could not read %s: %v", path, err)
-			return nil
-		}
-
-		var problem Problem
-		if err := json.Unmarshal(data, &problem); err != nil {
-			log.Printf("Warning: Could not parse %s: %v", path, err)
-			return nil
-		}
-
-		// Only add if not already in embedded problems (JSON can override)
-		if _, exists := pl.problems[problem.ID]; !exists {
-			pl.problems[problem.ID] = &problem
-			log.Printf("Loaded additional problem from JSON: %s", problem.ID)
-		}
-
-		return nil
-	})
-
-	if err != nil {
-		log.Printf("Warning: Error walking problem directory: %v", err)
-	}
-}
-
-// LoadFromDirectory loads additional problems from a directory (for external JSON files).
-func (pl *ProblemLoader) LoadFromDirectory(dirPath string, fsys fs.FS) error {
-	return fs.WalkDir(fsys, ".", func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return nil
-		}
-		if d.IsDir() || !strings.HasSuffix(path, ".json") {
-			return nil
-		}
-		if strings.HasSuffix(path, "index.json") || strings.HasSuffix(path, "categories.json") {
-			return nil
-		}
-
-		data, err := fs.ReadFile(fsys, path)
-		if err != nil {
-			return nil
-		}
-
-		var problem Problem
-		if err := json.Unmarshal(data, &problem); err != nil {
-			log.Printf("Warning: Could not parse %s: %v", path, err)
-			return nil
-		}
-
-		pl.problems[problem.ID] = &problem
-		return nil
-	})
+	return pl
 }
 
 // GetProblem returns a problem by ID.
@@ -167,84 +77,6 @@ func (pl *ProblemLoader) GetProblemsByCategory(categoryID string) []*Problem {
 	}
 
 	sortByLadder(problems)
-	return problems
-}
-
-// GetProblemsByDifficulty returns problems of a specific difficulty.
-func (pl *ProblemLoader) GetProblemsByDifficulty(difficulty string) []*Problem {
-	problems := make([]*Problem, 0)
-	for _, p := range pl.problems {
-		if strings.EqualFold(p.Difficulty, difficulty) {
-			problems = append(problems, p)
-		}
-	}
-
-	sort.Slice(problems, func(i, j int) bool {
-		return problems[i].Number < problems[j].Number
-	})
-
-	return problems
-}
-
-// GetProblemsByTag returns problems with a specific tag.
-func (pl *ProblemLoader) GetProblemsByTag(tag string) []*Problem {
-	problems := make([]*Problem, 0)
-	for _, p := range pl.problems {
-		for _, t := range p.Tags {
-			if strings.EqualFold(t, tag) {
-				problems = append(problems, p)
-				break
-			}
-		}
-	}
-
-	sort.Slice(problems, func(i, j int) bool {
-		return problems[i].Number < problems[j].Number
-	})
-
-	return problems
-}
-
-// GetProblemsForChapter returns problems related to a chapter.
-func (pl *ProblemLoader) GetProblemsForChapter(chapterNum int) []*Problem {
-	problems := make([]*Problem, 0)
-	for _, p := range pl.problems {
-		for _, ref := range p.RelatedChapters {
-			if ref == chapterNum {
-				problems = append(problems, p)
-				break
-			}
-		}
-	}
-
-	sort.Slice(problems, func(i, j int) bool {
-		return problems[i].Number < problems[j].Number
-	})
-
-	return problems
-}
-
-// SearchProblems searches problems by title or description.
-func (pl *ProblemLoader) SearchProblems(query string) []*Problem {
-	query = strings.ToLower(query)
-	problems := make([]*Problem, 0)
-
-	for _, p := range pl.problems {
-		if strings.Contains(strings.ToLower(p.Title), query) ||
-			strings.Contains(strings.ToLower(p.Description), query) {
-			problems = append(problems, p)
-		}
-	}
-
-	sort.Slice(problems, func(i, j int) bool {
-		iTitle := strings.Contains(strings.ToLower(problems[i].Title), query)
-		jTitle := strings.Contains(strings.ToLower(problems[j].Title), query)
-		if iTitle != jTitle {
-			return iTitle
-		}
-		return problems[i].Number < problems[j].Number
-	})
-
 	return problems
 }
 

@@ -11,10 +11,7 @@ import (
 
 func practiceTestServer(t *testing.T) *http.ServeMux {
 	t.Helper()
-	loader := practice.NewProblemLoader(practice.ProblemsFS, practice.ProblemsBasePath)
-	if err := loader.Load(); err != nil {
-		t.Fatal(err)
-	}
+	loader := practice.NewProblemLoader()
 	mux := http.NewServeMux()
 	NewPracticeServer(loader).RegisterRoutes(mux)
 	return mux

@@ -294,6 +294,7 @@ boundary; see [docker.md](docker.md#security) before exposing the app:
 | Recursion depth | 20,000 |
 | Code size | 10 KB |
 | Output size | 10 KB |
+| Memory | 1 GiB (Linux; macOS doesn't enforce `RLIMIT_AS`) |
 
 ### Blocked Patterns
 

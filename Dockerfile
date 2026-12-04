@@ -51,7 +51,13 @@ USER 65534:65534
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
     CMD ["python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=4)"]
 
-# Expose default port
+# Run unprivileged: the sandbox's rlimits (no fork, no file writes) don't
+# bind root, and a learner's code should never run as root anyway.
+RUN useradd --system --uid 10001 --home-dir /app tutor
+USER tutor
+
+# Expose default port. Inside the container the app listens on all
+# interfaces; publish it on loopback only (docker-compose.yml does).
 EXPOSE 8080
 
 # Run the application

@@ -74,10 +74,7 @@ func TestTeachRejectsEmptyTopic(t *testing.T) {
 }
 
 func TestTeachProblemsPrefersTheLearnersTopic(t *testing.T) {
-	loader := practice.NewProblemLoader(practice.ProblemsFS, practice.ProblemsBasePath)
-	if err := loader.Load(); err != nil {
-		t.Fatal(err)
-	}
+	loader := practice.NewProblemLoader()
 	s := NewServerWithPractice(nil, loader)
 	got := s.teachProblems("binary search on the answer", []string{"two pointers", "monotonic"}, 5)
 	if len(got) == 0 || got[0].Category != "binary-search" {

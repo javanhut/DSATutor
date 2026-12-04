@@ -377,7 +377,6 @@ The harness options are listed in [pedagogy.md](pedagogy.md#harness-how-the-judg
 | `/api/practice/hints/{id}/{level}` | GET | A single hint |
 | `/api/practice/solution/{id}` | GET | The full solution |
 | `/api/practice/solution-viz/{id}` | POST | The reference solution traced on a visible case |
-| `/api/practice/progress/export`, `/import` | GET/POST | Progress JSON |
 
 ## Adding a problem
 
@@ -388,6 +387,3 @@ to its category's `problems_*.go` file with the next `Order`, then run:
 DSATUTOR_CATEGORY=<category> go test ./internal/contentcheck/
 go test ./internal/judge/ -run 'TestReferenceSolutions/<category>/'
 ```
-
-Custom problems can also go in `internal/practice/problems/*.json` using the
-JSON form of `practice.Problem`. These aren't held to the content checks.

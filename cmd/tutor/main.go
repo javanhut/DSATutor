@@ -46,18 +46,7 @@ func main() {
 	}
 
 	if *serve {
-		// Initialize practice problem loader
-		problemLoader := practice.NewProblemLoader(practice.ProblemsFS, practice.ProblemsBasePath)
-		if err := problemLoader.Load(); err != nil {
-			log.Printf("Warning: Could not load practice problems: %v", err)
-			// Continue without practice problems
-			server := web.NewServer(registry.All())
-			if err := server.Listen(*addr); err != nil {
-				log.Fatalf("serve: %v", err)
-			}
-			return
-		}
-
+		problemLoader := practice.NewProblemLoader()
 		stats := problemLoader.GetStats()
 		log.Printf("Loaded %d practice problems (Easy: %d, Medium: %d, Hard: %d)",
 			stats["total"], stats["easy"], stats["medium"], stats["hard"])
