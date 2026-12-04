@@ -26,8 +26,10 @@ type ExecuteRequest struct {
 	NoTrace bool `json:"noTrace,omitempty"`
 
 	// Harness, when set, tells the sandbox how to call the user's code for one
-	// test case and report its return value (see harness.py).
-	Harness *HarnessSpec `json:"harness,omitempty"`
+	// test case and report its return value (see harness.py). Its Prelude and
+	// Validator are executed as trusted code, so it must never be decoded from
+	// a client's request: only the judge sets it.
+	Harness *HarnessSpec `json:"-"`
 
 	// Language is "python" (the default) or "oxigen" (see oxigen.go).
 	Language string `json:"language,omitempty"`

@@ -94,17 +94,11 @@ var BlockedBuiltins = []string{
 
 // BlockedPatterns contains regex patterns for dangerous code.
 var BlockedPatterns = []*regexp.Regexp{
-	// Attribute access to dunder methods
-	regexp.MustCompile(`\.__class__`),
-	regexp.MustCompile(`\.__bases__`),
-	regexp.MustCompile(`\.__subclasses__`),
-	regexp.MustCompile(`\.__mro__`),
-	regexp.MustCompile(`\.__globals__`),
-	regexp.MustCompile(`\.__code__`),
-	regexp.MustCompile(`\.__builtins__`),
-	regexp.MustCompile(`\.__import__`),
-	regexp.MustCompile(`\.__dict__`),
-	regexp.MustCompile(`\.__module__`),
+	// Attribute access to dunder methods. Python allows whitespace around the
+	// dot, so the pattern has to as well.
+	regexp.MustCompile(`\.\s*__(class|bases|base|subclasses|mro|globals|code|builtins|import|dict|module|getattribute|closure)__`),
+	// operator.attrgetter reaches the same attributes through a string.
+	regexp.MustCompile(`\b(attrgetter|methodcaller)\b`),
 
 	// File operations via alternative methods. Word boundaries keep names like
 	// longestIncreasingPath( and profile = ... usable.
@@ -112,7 +106,10 @@ var BlockedPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`\bfile\s*=[^=]`),
 }
 
-// ValidateCode checks if Python code is safe to execute.
+// ValidateCode rejects the obvious ways for Python code to reach the system.
+// It is a guard rail for learners, not a security boundary: a denylist over
+// source text can be evaded. The boundary is the locked-down container (see
+// docs/docker.md).
 func ValidateCode(code string) error {
 	// Normalize line endings
 	code = strings.ReplaceAll(code, "\r\n", "\n")

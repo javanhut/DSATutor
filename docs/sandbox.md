@@ -277,7 +277,8 @@ bfs(graph, 'A')
 
 ### Security Restrictions
 
-For security, the following are blocked:
+The following are blocked. These checks are a guard rail, not a security
+boundary; see [docker.md](docker.md#security) before exposing the app:
 - File I/O operations (`open`, file paths)
 - System access (`os`, `sys`, `subprocess`)
 - Network operations (`socket`, `urllib`, `requests`)
@@ -298,6 +299,7 @@ For security, the following are blocked:
 
 The following patterns are blocked for security:
 - Dunder attribute access (`__class__`, `__bases__`, `__globals__`, etc.)
+- `operator.attrgetter` and `operator.methodcaller`
 - Attribute manipulation functions (`getattr`, `setattr`, `delattr`)
 - Introspection builtins (`globals`, `locals`, `vars`, `dir`)
 

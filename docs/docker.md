@@ -8,7 +8,7 @@ DSATutor can be deployed as a Docker container for easy distribution and deploym
 
 ```bash
 docker pull yourusername/dsatutor:latest
-docker run -p 8080:8080 yourusername/dsatutor:latest
+docker run -p 127.0.0.1:8080:8080 yourusername/dsatutor:latest
 ```
 
 Then open http://localhost:8080 in your browser.
@@ -17,11 +17,32 @@ Then open http://localhost:8080 in your browser.
 
 ```bash
 docker build --pull -t dsatutor .
-docker run -p 8080:8080 dsatutor
+docker run -p 127.0.0.1:8080:8080 dsatutor
 ```
 
-`--pull` fetches the newest Oxigen release (see [Image Details](#image-details));
-with podman use `podman build --pull=always`.
+`--pull` refreshes the base images; with podman use `podman build --pull=always`.
+
+## Security
+
+DSATutor has no login and runs the code people submit. The sandbox's checks on
+that code keep learners out of trouble but **can be evaded**, so treat anyone
+who can reach the port as able to run commands inside the container.
+
+The image runs as an unprivileged user. `docker-compose.yml` also publishes the
+port on 127.0.0.1 only and sets a read-only filesystem, no capabilities, and
+memory and process limits. The same with plain `docker run`:
+
+```bash
+docker run -p 127.0.0.1:8080:8080 --read-only --tmpfs /tmp --cap-drop ALL \
+  --security-opt no-new-privileges --memory 1g --pids-limit 256 dsatutor
+```
+
+Submitted code can still use the container's network, including Ollama. Before
+exposing the app beyond this machine (`DSATUTOR_BIND=0.0.0.0`), put a login in
+front of it, and for untrusted users isolate each run (gVisor, nsjail).
+
+Cross-site browser POSTs are refused, except to `/api/tts`. A reverse proxy
+must pass the original `Host` header through.
 
 ## Configuration
 
@@ -30,7 +51,7 @@ with podman use `podman build --pull=always`.
 The default port is 8080. To use a different host port:
 
 ```bash
-docker run -p 3000:8080 dsatutor
+docker run -p 127.0.0.1:3000:8080 dsatutor
 ```
 
 This maps host port 3000 to container port 8080.
@@ -40,8 +61,10 @@ This maps host port 3000 to container port 8080.
 To change the port inside the container, override the CMD:
 
 ```bash
-docker run -p 9000:9000 dsatutor -serve -addr=:9000
+docker run --no-healthcheck -p 127.0.0.1:9000:9000 dsatutor -serve -addr=:9000
 ```
+
+The built-in health check probes port 8080, hence `--no-healthcheck`.
 
 ## Development with Docker Compose
 
@@ -74,7 +97,7 @@ docker compose down
 ## Image Details
 
 - **Base Image**: Python 3.12 slim (Debian Bookworm)
-- **Build Stage**: Go 1.22 (multi-stage build)
+- **Build Stage**: Go 1.27 (multi-stage build)
 - **Oxigen**: copied from [`javanhut/oxigen`](https://hub.docker.com/r/javanhut/oxigen)
 - **Piper TTS**: `piper-tts` plus one voice in `/app/voices` for lesson
   narration (see [docs/tts.md](tts.md)); pick the voice with
@@ -86,14 +109,12 @@ powers the practice problems. The `oxigen` binary goes to `/usr/local/bin` and
 its standard library to `/usr/local/lib/oxigen/stdlib`, where the binary looks
 for it.
 
-The Oxigen release comes from the `OXIGEN_VERSION` build argument, which
-defaults to `latest`. A build only gets the newest release if it re-pulls that
-tag (`docker build --pull`, `podman build --pull=always`); otherwise it reuses
-whichever `latest` is cached. The publishing workflow always pulls. To pin a
-release instead:
+The Oxigen release is pinned by the `OXIGEN_VERSION` build argument, because
+the judge parses Oxigen's error messages. To try another, build with it and run
+the tests before changing the default:
 
 ```bash
-docker build --build-arg OXIGEN_VERSION=0.2.2 -t dsatutor .
+docker build --build-arg OXIGEN_VERSION=<tag> -t dsatutor .
 ```
 
 ## Automated Publishing with GitHub Actions
@@ -118,6 +139,7 @@ git push origin v1.0.0
 ```
 
 The workflow will:
+- Run the tests and smoke-test the image; nothing is pushed if either fails
 - Build the image for both `linux/amd64` and `linux/arm64` platforms
 - Push with multiple tags: `1.0.0`, `1.0`, `1`, and `latest`
 

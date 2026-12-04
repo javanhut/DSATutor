@@ -18,7 +18,7 @@ func main() {
 	loadPath := flag.String("load", "", "load chapters from a JSON file (overrides built-in templates)")
 	playChapter := flag.Int("play", 0, "play the first storyboard for a chapter number")
 	serve := flag.Bool("serve", false, "start the web UI server")
-	addr := flag.String("addr", ":8080", "address for web UI (use with -serve)")
+	addr := flag.String("addr", "127.0.0.1:8080", "address for web UI (use with -serve); :8080 listens on every interface")
 	flag.Parse()
 
 	chapters := chapter.DefaultChapters()

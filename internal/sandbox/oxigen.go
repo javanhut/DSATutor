@@ -245,7 +245,9 @@ func oxigenResponse(stdout, stderr []byte, runErr error, timeout int, judged boo
 var (
 	missingFunctionRe = regexp.MustCompile(`module '(?:\./solution|your code)' has no function '([A-Za-z_][A-Za-z0-9_]*)'`)
 	missingMethodRe   = regexp.MustCompile(`method '([A-Za-z_][A-Za-z0-9_]*)' not found on ([A-Za-z_][A-Za-z0-9_]*)`)
-	missingStructRe   = regexp.MustCompile(`undefined variable: ([A-Za-z_][A-Za-z0-9_]*)`)
+	// Oxigen 0.2.3 reports a missing struct as E0031, older releases as an
+	// undefined variable.
+	missingStructRe = regexp.MustCompile(`(?:undefined variable: |struct ')([A-Za-z_][A-Za-z0-9_]*)`)
 )
 
 // cleanOxigenError rewrites errors for the learner. An error located in the
