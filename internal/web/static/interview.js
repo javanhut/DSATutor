@@ -27,10 +27,16 @@
   ];
   const SCORE_WORDS = ['', 'Poor', 'Mixed', 'Good', 'Excellent'];
 
+  const BREAK_SECONDS = 5 * 60;
+
   const iv = {
     active: null, // { problemId, title, level, duration, startedAt, key }
     timer: null,
     ending: false,
+    // A Round 2 loop: two interviews back to back with a short break, like
+    // the onsite. Scorecards are held until both are done, because the real
+    // loop gives no feedback in between.
+    loop: null, // { queue: [problemId], records: [], level, duration, total }
   };
 
   const $ = (id) => document.getElementById(id);
@@ -161,6 +167,10 @@
       <h2>Mock interview</h2>
       <p class="iv-lede">A timed coding interview on a problem Google candidates reported, with the tutor as your interviewer.</p>
       <div class="iv-fields">${levelPicker('L4')}${lengthPicker(45)}
+        <label class="iv-field"><span>Format</span><select id="iv-format">
+          <option value="1">One interview</option>
+          <option value="2">Round 2: two in a row</option>
+        </select></label>
         <label class="iv-check"><input type="checkbox" id="iv-unsolved" checked> Only problems I haven't solved</label>
       </div>
       ${RULES}
@@ -171,14 +181,15 @@
       const level = $('iv-level').value;
       const duration = +$('iv-length').value * 60;
       const unsolved = $('iv-unsolved').checked;
-      const pool = pickPool(level, unsolved);
-      if (!pool.length) {
-        alert(`No ${unsolved ? 'unsolved ' : ''}${level} problems left. Untick "Only problems I haven't solved" to repeat one.`);
+      const count = +$('iv-format').value;
+      const picks = pickDistinct(pickPool(level, unsolved), count);
+      if (picks.length < count) {
+        alert(`Not enough ${unsolved ? 'unsolved ' : ''}${level} problems left. Untick "Only problems I haven't solved" to repeat one.`);
         return;
       }
-      const choice = pool[Math.floor(Math.random() * pool.length)];
+      iv.loop = count > 1 ? { queue: picks.slice(1).map(p => p.id), records: [], level, duration, total: count } : null;
       closeModal();
-      await start(choice.id, level, duration);
+      await start(picks[0].id, level, duration);
     };
   }
 
@@ -191,6 +202,20 @@
       pool = practiceState.problems.filter(p => p.difficulty === diff && ok(p));
     }
     return pool;
+  }
+
+  // pickDistinct draws n problems at random, from different categories when
+  // the pool allows, so the two interviews of a loop test different patterns.
+  function pickDistinct(pool, n) {
+    const shuffled = pool.map(p => [Math.random(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const out = [];
+    for (const p of shuffled) {
+      if (out.length < n && !out.some(o => o.category === p.category)) out.push(p);
+    }
+    for (const p of shuffled) {
+      if (out.length < n && !out.includes(p)) out.push(p);
+    }
+    return out;
   }
 
   // From an open problem: interview on this one.
@@ -208,6 +233,7 @@
     $('iv-go').onclick = async () => {
       const level = $('iv-level').value;
       const duration = +$('iv-length').value * 60;
+      iv.loop = null;
       closeModal();
       await start(p.id, level, duration);
     };
@@ -252,7 +278,7 @@
     bar.className = 'interview-bar';
     bar.innerHTML = `
       <span class="iv-live" aria-hidden="true"></span>
-      <span class="iv-bar-label">Interview · ${iv.active.level}</span>
+      <span class="iv-bar-label">Interview${iv.loop ? ` ${iv.loop.records.length + 1} of ${iv.loop.total}` : ''} · ${iv.active.level}</span>
       <span class="iv-clock" id="iv-clock" title="Time left">--:--</span>
       <button class="btn-small ghost" id="iv-talk" title="Open the conversation with your interviewer">Interviewer</button>
       <button class="btn-small primary" id="iv-end" title="Finish and get your scorecard">End interview</button>`;
@@ -369,10 +395,71 @@
     }
     restoreDraft(a);
     if (typeof renderMySolutions === 'function') renderMySolutions();
-    showScorecard(record, code);
+    if (iv.loop) loopNext(record);
+    else showScorecard(record);
+  }
+
+  // loopNext files a finished loop interview, then offers a break before the
+  // next one, or shows every scorecard once the loop is done.
+  function loopNext(record) {
+    const loop = iv.loop;
+    loop.records.push(record);
+    if (!loop.queue.length) {
+      iv.loop = null;
+      showLoopSummary(loop.records);
+      return;
+    }
+    const nextId = loop.queue.shift();
+    const box = modal(`
+      <h2>Interview ${loop.records.length} of ${loop.total} done</h2>
+      <p class="iv-lede">Take a short break, as you would between onsite interviews. Your feedback comes after the last one. The next interview starts by itself when the break ends.</p>
+      <p class="iv-break"><span class="iv-clock" id="iv-break-clock">${fmtClock(BREAK_SECONDS)}</span></p>
+      <div class="iv-actions">
+        <button class="btn-small ghost" id="iv-loop-stop">Stop here and see feedback</button>
+        <button class="btn-small primary" id="iv-loop-next">Start interview ${loop.records.length + 1} now</button>
+      </div>`);
+    box.parentElement.dataset.locked = '1';
+    const until = Date.now() + BREAK_SECONDS * 1000;
+    let timer = null;
+    const go = async () => {
+      clearInterval(timer);
+      closeModal();
+      if (typeof goToProblem === 'function') await goToProblem(nextId);
+      await start(nextId, loop.level, loop.duration);
+    };
+    timer = setInterval(() => {
+      const left = Math.ceil((until - Date.now()) / 1000);
+      const c = $('iv-break-clock');
+      if (!c) { clearInterval(timer); return; }
+      c.textContent = fmtClock(left);
+      if (left <= 0) go();
+    }, 1000);
+    $('iv-loop-next').onclick = go;
+    $('iv-loop-stop').onclick = () => {
+      clearInterval(timer);
+      iv.loop = null;
+      showLoopSummary(loop.records);
+    };
+  }
+
+  function showLoopSummary(records) {
+    if (records.length === 1) { showScorecard(records[0]); return; }
+    const box = modal(`
+      <h2>Round complete</h2>
+      <p class="iv-lede">Each interview is scored on its own, as in the real loop. Open one to see its feedback.</p>
+      <div class="iv-history"><ul>${records.map((r, i) => `
+        <li><button type="button" class="iv-history-item" data-i="${i}">
+          <span class="iv-verdict-chip ${verdictClass(r.scorecard?.verdict)}">${escapeHtml(r.scorecard?.verdict || 'No scorecard')}</span>
+          <span>${i + 1}. ${escapeHtml(r.title)} · ${r.tests ? `${r.tests.passed}/${r.tests.total} tests` : 'tests not run'}</span>
+        </button></li>`).join('')}</ul></div>
+      <div class="iv-actions"><button class="btn-small primary" data-close>Done</button></div>`);
+    box.querySelectorAll('.iv-history-item').forEach(b => {
+      b.onclick = () => showScorecard(records[+b.dataset.i]);
+    });
   }
 
   function abandon() {
+    iv.loop = null;
     const a = teardown();
     if (a) restoreDraft(a);
     window.dsaTutor.stop();

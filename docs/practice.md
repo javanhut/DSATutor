@@ -377,6 +377,40 @@ The harness options are listed in [pedagogy.md](pedagogy.md#harness-how-the-judg
 | `/api/practice/hints/{id}/{level}` | GET | A single hint |
 | `/api/practice/solution/{id}` | GET | The full solution |
 | `/api/practice/solution-viz/{id}` | POST | The reference solution traced on a visible case |
+| `/api/practice/breakit` | POST | `{problemId, cases: [{input, expected}], giveUp}`: grades learner-written tests against the problem's mutants (see Break it) |
+
+## Break it: writing tests that catch bugs
+
+Interviewers ask candidates to test their own code and to find the cases that
+break someone else's. The judge always supplies the tests, so Break it turns it
+around: a problem with mutants gets a "Break it" tab where the learner writes
+test cases and presses "Hunt bugs".
+
+- A **mutant** (`practice.Mutant`: `ID`, `Bug`, `Code`) is a full Python
+  solution with one realistic bug: an off-by-one, `<` for `<=`, a forgotten
+  empty input, a wrong not-found value. Base them on the problem's
+  `CommonMistakes`. Write them in `internal/practice/mutants_*.go` with
+  `RegisterMutants("<problem-id>", Mutant{...}, ...)` in an `init()`, or set
+  `Problem.Mutants` directly. Use 3 to 6 per problem.
+- Each learner case is `{input, expected}`, with `input` keyed like
+  `TestCase.Input`. It is first run on the reference solution; if the
+  reference disagrees, the case is rejected ("the reference returns X for this
+  input, so your expected value is wrong") and does not count.
+- Every valid case runs against every mutant through `judge.Run`, so
+  harness modes, comparison and the 3 second per-case timeout behave as in
+  Submit. A mutant is caught when any valid case's output differs from
+  `expected`, or it errors or times out. The response lists each case's
+  validity and each mutant's `killed` and `killedBy`; a mutant's `Bug` text
+  is sent only for caught mutants, or for all of them with `giveUp: true`.
+- `breakit.js` and `breakit.css` build the tab. Inputs are one field per
+  parameter of the starter code's signature, typed as JSON.
+
+Checks: `judge.TestMutantsAreRealBugs` proves each mutant runs, fails at least
+one of the problem's own tests, and that the reference passes them all;
+`contentcheck.TestMutantContent` requires a bug description and differing code.
+Pick problems whose input is plain arrays, strings and numbers. A mutant must
+be caught by an existing test, so a bug no test exposes means the problem needs
+a better test first.
 
 ## Adding a problem
 

@@ -210,7 +210,7 @@
   toggle.addEventListener('click', () => (view.active ? hide(true) : show()));
   // Any other way of changing the page takes over from Teach Me.
   document.addEventListener('click', e => {
-    if (view.active && e.target.closest('#chapters .chapter-item, #practice-toggle, #sandbox-toggle, .wordmark')) hide(false);
+    if (view.active && e.target.closest('#chapters .chapter-item, #practice-toggle, #sandbox-toggle, #behavioral-toggle, .wordmark')) hide(false);
   }, true);
 
   async function fetchStatus() {

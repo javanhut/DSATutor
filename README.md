@@ -49,8 +49,12 @@ The course is built on well-replicated learning research; see
   problems, and flashcards scheduled for spaced review; see
   [docs/teachme.md](docs/teachme.md)
 - **Mock interviews**: a timed Google-style interview with the tutor as
-  interviewer (no Run, no hints), ending with a scorecard on algorithms,
+  interviewer (no Run, no hints), alone or as a Round 2 of two back to back, ending with a scorecard on algorithms,
   coding, communication and problem solving; see [docs/tutor.md](docs/tutor.md)
+- **Googleyness & Leadership**: a STAR story bank with automatic checks
+  ("I" vs "we", a number in the result, length), a plan pinning stories to
+  30 common behavioural questions, and a mock G&L interview with a scorecard;
+  see [docs/tutor.md](docs/tutor.md)
 - **Google interview prep**: 74 problems tagged with the Google level (L3–L5)
   and round they were reported in from 2024–2026; filter by **Topic → Google**
 - **Practice judge**: Python or [Oxigen](docs/oxigen.md) solutions run against

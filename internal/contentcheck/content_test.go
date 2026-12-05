@@ -524,3 +524,44 @@ func registeredAnimations(t *testing.T) map[string]bool {
 	}
 	return out
 }
+
+// Break it mutants are graded against the reference, so each one needs a
+// bug description, code that differs from the reference, and the same
+// function as the starter code. That each mutant really fails a test is
+// proved by judge.TestMutantsAreRealBugs.
+func TestMutantContent(t *testing.T) {
+	for _, p := range practice.EmbeddedProblems {
+		mutants := p.GetMutants()
+		if len(mutants) == 0 || !categoryWanted(p.Category) {
+			continue
+		}
+		if len(mutants) < 3 || len(mutants) > 6 {
+			t.Errorf("%s: has %d mutants, want 3 to 6", p.ID, len(mutants))
+		}
+		ids := map[string]bool{}
+		for _, m := range mutants {
+			if m.ID == "" || ids[m.ID] {
+				t.Errorf("%s: mutant ID %q is empty or duplicated", p.ID, m.ID)
+			}
+			ids[m.ID] = true
+			if len(strings.TrimSpace(m.Bug)) < 30 {
+				t.Errorf("%s/%s: Bug needs a plain-English description of the mistake", p.ID, m.ID)
+			}
+			if strings.TrimSpace(m.Code) == strings.TrimSpace(p.Solution.Code) {
+				t.Errorf("%s/%s: mutant is identical to the reference solution", p.ID, m.ID)
+			}
+			if p.Harness.Function == "" && !strings.Contains(m.Code, "def "+firstFuncName(p.StarterCode)+"(") {
+				t.Errorf("%s/%s: mutant must define %s like the starter code", p.ID, m.ID, firstFuncName(p.StarterCode))
+			}
+		}
+	}
+}
+
+func firstFuncName(src string) string {
+	for _, line := range strings.Split(src, "\n") {
+		if strings.HasPrefix(line, "def ") {
+			return strings.TrimSpace(line[4:strings.Index(line, "(")])
+		}
+	}
+	return ""
+}

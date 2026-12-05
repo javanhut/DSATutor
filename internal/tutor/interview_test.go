@@ -61,7 +61,11 @@ func TestScorecardNormalize(t *testing.T) {
 	if !found {
 		t.Errorf("verdict %q is not a valid verdict", s.Verdict)
 	}
-	s = Scorecard{Verdict: "lean hire"}
+	// Spelling is canonicalised; ratings of 3 support a Lean Hire.
+	s = Scorecard{Verdict: "lean hire", Ratings: map[string]Rating{}}
+	for _, c := range Criteria {
+		s.Ratings[c] = Rating{Score: 3}
+	}
 	s.normalize()
 	if s.Verdict != "Lean Hire" {
 		t.Errorf("verdict = %q, want Lean Hire", s.Verdict)

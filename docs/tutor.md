@@ -228,7 +228,9 @@ chapters and the sandbox); only the interviewer goes without them.
 **Mock interview** in the problem list picks a Google-reported problem at
 the level you choose (L3, L4 or L5; optionally only unsolved ones), and
 **Interview mode** on a problem runs one on that problem. Interviews are 30,
-45 or 60 minutes.
+45 or 60 minutes. The **Round 2** format in the launcher runs two interviews
+back to back on problems from different categories, with a 5-minute break and
+no feedback until both are done, as in the onsite.
 
 During the interview the page becomes a shared document. Run, Submit, hints,
 the solution, the visualizer, related chapters and the LeetCode number are
@@ -257,6 +259,37 @@ testing, a clean interview scored Strong Hire and a weak one (no clarifying
 questions, a hint, a bug) No Hire, with the right tests blamed. Past
 interviews are kept in the browser (the last 25) and listed in the interview
 dialogs. Treat the verdict as a practice signal, not a hiring prediction.
+
+## Googleyness & Leadership
+
+The **Leadership** page in the sidebar prepares the behavioural interview
+(one of the four in a Google SWE loop). It has three tabs:
+
+- **Story bank**: STAR stories (situation, task, action, result) kept in the
+  browser. Saving one runs fixed checks on the server (`tutor.CheckStory`):
+  an empty part, an Action that says "we" more than "I", a Result with no
+  number, an Action under a third of the story, or a story too long to tell
+  in three minutes. **Tutor feedback** asks the model for gaps and the
+  follow-up questions an interviewer would ask. A coverage row shows which
+  themes have no story yet.
+- **Question plan**: the 30-question bank (`tutor.BehavioralBank`, eight
+  themes, past-experience and hypothetical) with up to three of your stories
+  pinned to each question, and a count of questions still unplanned.
+- **Mock interview**: the tutor panel becomes a G&L interviewer for 3 to 5
+  questions from different themes (at least one hypothetical; recently asked
+  ones are avoided). It follows up on what's missing ("what was your part?",
+  "how did you know it worked?") and never coaches. **End interview** returns
+  a scorecard on leadership, ambiguity, collaboration, growth and
+  communication, with feedback per answer. The "I"/"we" and number counts on
+  it are computed exactly by the server; the ratings come from the model.
+
+Hypothetical answers are judged on approach, not STAR. Scorecard lists are
+bounded in the JSON schema (`maxItems`): without bounds, gemma4 kept adding
+items until the request timed out.
+
+**Verdict guard** (both scorecards): the model's verdict may be at most one
+step above what its own ratings support (`normalizeVerdict`), so mostly
+"Mixed" ratings can't come back as Hire.
 
 ## What the tutor sees
 
@@ -313,6 +346,9 @@ The microphone needs a secure page: `http://localhost` works, but a plain
 | `/api/tutor/status` | GET | `{"available", "default", "models": [{"name", "thinking", "cloud"}], "transcribe", "reason"}` |
 | `/api/tutor/chat` | POST | `{"model", "think", "messages": [{"role", "content"}], "context": {"view", "problemId", "chapterNumber", "language", "code", "lastRun", "hintsRevealed", "solutionUnlocked", "voice", "targets": [{"id", "label", "lines", "writable"}], "testCount", "interview": {"elapsedSeconds", "durationSeconds", "level"}, "teach", "lesson": {"title", "sections": [{"heading", "goal"}], "current", "written"}, "scratchpad": {"code", "output"}}}` → NDJSON stream of `{"type":"thinking"\|"delta","text"}` and `{"type":"action","name":"highlight"\|"write_code"\|"open_tab"\|"select_test"\|"scratchpad_code"\|"scratchpad_visualize"\|"scratchpad_sketch"\|"write_lesson"\|"ask_learner", ...}`, `{"type":"lesson","lesson"}` (Teacher Mode's new plan), `{"type":"status","text"}`, then `{"type":"done","model"}` or `{"type":"error","error"}` |
 | `/api/tutor/interview/score` | POST | `{"model", "problemId", "language", "code", "messages", "elapsedSeconds", "durationSeconds", "level"}` → `{"scorecard", "tests": {"status", "passed", "total", "failures"}, "model"}` (`error` instead of `scorecard` if the write-up failed) |
+| `/api/tutor/behavioral/questions` | GET | → `{"themes", "questions": [{"id", "theme", "kind", "text", "signals"}]}` |
+| `/api/tutor/behavioral/score` | POST | `{"model", "questions", "messages", "elapsedSeconds", "durationSeconds", "level"}` → `{"scorecard", "stats", "model"}` (`error` instead of `scorecard` if the model failed; `stats` always) |
+| `/api/tutor/behavioral/story` | POST | `{"model", "story": {"title", "situation", "task", "action", "result", "themes"}, "critique"}` → `{"checks", "feedback"?, "error"?}` |
 | `/api/tutor/transcribe` | POST | body: a WAV recording, `?model=` names the chat model in use → `{"text"}` |
 
 The server builds the system prompt itself (`internal/tutor/prompt.go`).

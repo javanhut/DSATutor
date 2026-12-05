@@ -34,6 +34,8 @@ type Context struct {
 	// Interview is set during a mock interview: the tutor plays the
 	// interviewer instead of a coach.
 	Interview *Interview `json:"interview,omitempty"`
+	// Behavioral is set during a Googleyness & Leadership mock interview.
+	Behavioral *Behavioral `json:"behavioral,omitempty"`
 	// Teach turns the chapter chat into Teacher Mode: the tutor leads the
 	// lesson instead of answering questions.
 	Teach      bool            `json:"teach,omitempty"`

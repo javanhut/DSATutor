@@ -40,8 +40,11 @@ type Problem struct {
 	Hints             []Hint      `json:"hints"`
 	Solution          Solution    `json:"solution"`
 	SelfCheck         []SelfCheck `json:"selfCheck,omitempty"`
-	CreatedAt         time.Time   `json:"createdAt,omitempty"`
-	UpdatedAt         time.Time   `json:"updatedAt,omitempty"`
+	// Mutants are buggy copies of the solution for "Break it"; see
+	// GetMutants for where they are registered.
+	Mutants   []Mutant  `json:"mutants,omitempty"`
+	CreatedAt time.Time `json:"createdAt,omitempty"`
+	UpdatedAt time.Time `json:"updatedAt,omitempty"`
 }
 
 // Harness tells the judge how to call the learner's code. The zero value calls
