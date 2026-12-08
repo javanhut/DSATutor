@@ -480,6 +480,7 @@ Either number can be negative. Treat them as 32-bit two's complement integers, w
 		TimeComplexity:  "O(1) (at most 32 carry rounds)",
 		SpaceComplexity: "O(1)",
 		StarterCode:     "def getSum(a, b):\n    # Write your solution here\n    pass",
+		Harness:         Harness{Forbid: []string{"Add", "Sub", "sum", "add", "__add__"}},
 		Hints: []Hint{
 			{Level: 1, Type: "nudge", Content: "Add two single bits by hand: 0+0, 0+1, 1+0, 1+1. Which bitwise operator gives the 'sum digit' of each case, and which gives the carry? And what happens to a negative number in Python if you keep shifting its carry left forever?"},
 			{Level: 2, Type: "insight", Content: "a ^ b adds every column without carries and (a & b) << 1 is the carries, moved to the column they go into. Repeat with those two numbers until the carry is 0. Python integers are unbounded, so a negative number has infinitely many 1 bits and the carry never dies out: mask every value with 0xFFFFFFFF to keep 32 bits, and at the end turn a result above 0x7FFFFFFF back into a negative number with ~(a ^ 0xFFFFFFFF). Chapter 20 explains both steps.", ChapterRef: 20},

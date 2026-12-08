@@ -142,6 +142,7 @@ You may use the same candidate **any number of times**. Two combinations are the
 			{Input: map[string]interface{}{"candidates": []int{8, 7, 4, 3}, "target": 11}, Expected: [][]int{{3, 4, 4}, {3, 8}, {4, 7}}, Hidden: true, Note: "pruning must not cut off valid larger candidates"},
 			{Input: map[string]interface{}{"candidates": []int{5}, "target": 5}, Expected: [][]int{{5}}, Hidden: true, Note: "a single candidate equal to the target"},
 			{Input: map[string]interface{}{"candidates": []int{2, 4}, "target": 9}, Expected: []interface{}{}, Hidden: true, Note: "even candidates can never make an odd target"},
+			{Input: map[string]interface{}{"candidates": bklComboSumCandidates(), "target": 40}, Expected: bklComboSumExpected(), Hidden: true, Timeout: 5000, Note: "16 candidates (2 and the odd numbers 11 to 39), target 40: a sum can hold up to twenty numbers, so listing every multiset of up to 20 candidates means billions of multisets and runs out of time; backtracking that stops once the sum passes the target only follows a few thousand paths"},
 		},
 		TimeComplexity:  "O(n^(t/m)) where t is the target and m the smallest candidate",
 		SpaceComplexity: "O(t/m) recursion depth",
@@ -200,7 +201,7 @@ def combinationSum(candidates, target):
         for combo in combinations_with_replacement(sorted(candidates), size):
             if sum(combo) == target:
                 result.append(list(combo))
-    return result`, TimeComplexity: "O(C(n + L, L) * L) where L = target / smallest candidate", SpaceComplexity: "O(L)", Explanation: "Enumerates every multiset of each size and sums it. Correct and simple, but it keeps building multisets long after their sum has passed the target."},
+    return result`, TimeComplexity: "O(C(n + L, L) * L) where L = target / smallest candidate", SpaceComplexity: "O(L)", Explanation: "Enumerates every multiset of each size and sums it. Correct and simple, but it keeps building multisets long after their sum has passed the target.", TooSlow: true},
 			},
 		},
 		SelfCheck: []SelfCheck{
@@ -429,6 +430,7 @@ Each element of ` + "`candidates`" + ` may be used **at most once** in a combina
 			{Input: map[string]interface{}{"candidates": []int{3, 1, 3, 5, 1, 1}, "target": 8}, Expected: [][]int{{1, 1, 1, 5}, {1, 1, 3, 3}, {3, 5}}, Hidden: true, Note: "several duplicate values"},
 			{Input: map[string]interface{}{"candidates": []int{4, 2}, "target": 6}, Expected: [][]int{{2, 4}}, Hidden: true, Note: "each element used once: [2,2,2] is not allowed"},
 			{Input: map[string]interface{}{"candidates": []int{1, 2, 3, 4, 5}, "target": 10}, Expected: [][]int{{1, 2, 3, 4}, {1, 4, 5}, {2, 3, 5}}, Hidden: true, Note: "distinct values, many answers"},
+			{Input: map[string]interface{}{"candidates": bklOnesAndTwos(), "target": 30}, Expected: bklOnesAndTwosExpected(), Hidden: true, Timeout: 5000, Note: "40 candidates (twenty 1s and twenty 2s), target 30: checking every subset means 2^40 (about a trillion) bitmasks and runs out of time; backtracking that skips repeated values and stops past the target finds the 11 answers in a few hundred steps"},
 		},
 		TimeComplexity:  "O(n * 2^n)",
 		SpaceComplexity: "O(n) besides the output",
@@ -490,7 +492,7 @@ Each element of ` + "`candidates`" + ` may be used **at most once** in a combina
             if combo not in seen:
                 seen.add(combo)
                 result.append(list(combo))
-    return result`, TimeComplexity: "O(n * 2^n)", SpaceComplexity: "O(n * 2^n)", Explanation: "Enumerates every subset of positions with a bitmask, keeps those with the right sum and removes repeats with a set of sorted tuples. Fine for the small tests here; with no pruning it can't handle 100 candidates."},
+    return result`, TimeComplexity: "O(n * 2^n)", SpaceComplexity: "O(n * 2^n)", Explanation: "Enumerates every subset of positions with a bitmask, keeps those with the right sum and removes repeats with a set of sorted tuples. Fine for small inputs, but with no pruning it cannot handle 40 candidates, let alone 100.", TooSlow: true},
 			},
 		},
 		SelfCheck: []SelfCheck{
@@ -1074,4 +1076,63 @@ Return the **minimum number of transfers** needed to settle all debts. If everyo
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, BacktrackingProblems...)
+}
+
+// bklComboSumCandidates is 2 and the odd numbers 11 to 39. A sum of 40 may
+// hold twenty numbers, so every multiset is far too many to list, yet only a
+// few dozen combinations reach it.
+func bklComboSumCandidates() []int {
+	candidates := []int{2}
+	for v := 11; v <= 39; v += 2 {
+		candidates = append(candidates, v)
+	}
+	return candidates
+}
+
+// bklComboSumExpected is every combination of bklComboSumCandidates summing
+// to 40, by construction: an even total needs an even count of odd numbers,
+// and four of them (each at least 11) already pass 40. So it is twenty 2s, or
+// two odd numbers a <= b (a may equal b) topped up with 2s.
+func bklComboSumExpected() [][]int {
+	twos := func(k int) []int {
+		combo := make([]int, k)
+		for i := range combo {
+			combo[i] = 2
+		}
+		return combo
+	}
+	out := [][]int{twos(20)}
+	for a := 11; a <= 39; a += 2 {
+		for b := a; a+b <= 40; b += 2 {
+			out = append(out, append(twos((40-a-b)/2), a, b))
+		}
+	}
+	return out
+}
+
+// bklOnesAndTwos is twenty 1s and twenty 2s, interleaved.
+func bklOnesAndTwos() []int {
+	candidates := make([]int, 0, 40)
+	for i := 0; i < 20; i++ {
+		candidates = append(candidates, 1, 2)
+	}
+	return candidates
+}
+
+// bklOnesAndTwosExpected is every way to pick 1s and 2s from bklOnesAndTwos
+// summing to 30: t twos and 30 - 2t ones, with at most twenty ones (t >= 5)
+// and the ones count not negative (t <= 15).
+func bklOnesAndTwosExpected() [][]int {
+	var out [][]int
+	for twos := 5; twos <= 15; twos++ {
+		combo := make([]int, 0, 30-twos)
+		for i := 0; i < 30-2*twos; i++ {
+			combo = append(combo, 1)
+		}
+		for i := 0; i < twos; i++ {
+			combo = append(combo, 2)
+		}
+		out = append(out, combo)
+	}
+	return out
 }

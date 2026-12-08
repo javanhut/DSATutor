@@ -1,5 +1,10 @@
 package practice
 
+import (
+	"math/rand"
+	"sort"
+)
+
 // HeapProblems contains all heap-priority-queue category problems, in ladder
 // order. The subgoal labels (build the heap, push the new item, trim to size
 // k, read the top) are the ones chapter 11 teaches.
@@ -218,7 +223,7 @@ You may join any two sticks of lengths ` + "`x`" + ` and ` + "`y`" + ` into one 
 
 Keep joining until exactly one stick is left. Return the **minimum total cost** of all the joins. If you start with a single stick, no join is needed and the cost is ` + "`0`" + `.`,
 		Constraints: []string{
-			"1 <= sticks.length <= 10^4",
+			"1 <= sticks.length <= 2 * 10^5",
 			"1 <= sticks[i] <= 10^4",
 		},
 		Examples: []Example{
@@ -235,6 +240,7 @@ Keep joining until exactly one stick is left. Return the **minimum total cost** 
 			{Input: map[string]interface{}{"sticks": []int{4, 4, 6, 6}}, Expected: 40, Hidden: true, Note: "sorting once and chaining left to right gives 42; the joined 8 must wait while 6 and 6 join"},
 			{Input: map[string]interface{}{"sticks": []int{10, 1, 2}}, Expected: 16, Hidden: true, Note: "joining the longest sticks first gives 25"},
 			{Input: map[string]interface{}{"sticks": []int{10000, 10000, 10000}}, Expected: 50000, Hidden: true, Note: "maximum lengths"},
+			{Input: map[string]interface{}{"sticks": heapTLSticks(150000)}, Expected: heapTLSticksCost(heapTLSticks(150000)), Hidden: true, Timeout: 5000, Note: "150000 pseudo-random sticks: re-sorting the pile before each of the 149999 joins is about 10^10 element steps and runs out of time; a heap makes each join O(log n)"},
 		},
 		TimeComplexity:  "O(n log n)",
 		SpaceComplexity: "O(n)",
@@ -286,7 +292,7 @@ def connectSticks(sticks):
         joined = pile[0] + pile[1]
         total += joined
         pile = pile[2:] + [joined]
-    return total`, TimeComplexity: "O(n^2 log n)", SpaceComplexity: "O(n)", Explanation: "The same greedy, but it re-sorts the whole pile before every join just to find the two shortest. Each round costs O(n log n), and there are n - 1 rounds; the heap gets the same two sticks in O(log n)."},
+    return total`, TooSlow: true, TimeComplexity: "O(n^2 log n)", SpaceComplexity: "O(n)", Explanation: "The same greedy, but it re-sorts the whole pile before every join just to find the two shortest. Each round costs O(n log n), and there are n - 1 rounds; the heap gets the same two sticks in O(log n)."},
 			},
 		},
 		SelfCheck: []SelfCheck{
@@ -1071,7 +1077,7 @@ The **skyline** is the outline you see from far away: at every x, its height is 
 
 Return the skyline as a list of **key points** ` + "`[x, y]`" + `, sorted by x. A key point marks an x where the skyline's height changes to ` + "`y`" + `, and the height stays ` + "`y`" + ` until the next key point. The last key point is where the rightmost building ends, with ` + "`y = 0`" + `. Two consecutive key points must never have the same height: if the height doesn't change, don't add a point.`,
 		Constraints: []string{
-			"1 <= buildings.length <= 10^4",
+			"1 <= buildings.length <= 5 * 10^4",
 			"0 <= left < right <= 2^31 - 1",
 			"1 <= height <= 2^31 - 1",
 			"buildings is sorted by left in non-decreasing order",
@@ -1090,6 +1096,7 @@ Return the skyline as a list of **key points** ` + "`[x, y]`" + `, sorted by x. 
 			{Input: map[string]interface{}{"buildings": [][]int{{1, 4, 2}, {1, 3, 5}}}, Expected: [][]int{{1, 5}, {3, 2}, {4, 0}}, Hidden: true, Note: "two buildings start at the same x: only the taller one shows"},
 			{Input: map[string]interface{}{"buildings": [][]int{{1, 3, 5}, {3, 6, 2}}}, Expected: [][]int{{1, 5}, {3, 2}, {6, 0}}, Hidden: true, Note: "right walls are exclusive: at x = 3 only the 2-tall building stands"},
 			{Input: map[string]interface{}{"buildings": [][]int{{0, 2147483647, 2147483647}}}, Expected: [][]int{{0, 2147483647}, {2147483647, 0}}, Hidden: true, Note: "maximum coordinates and height"},
+			{Input: map[string]interface{}{"buildings": heapTLBuildings(50000)}, Expected: heapTLBuildingsSkyline(50000), Hidden: true, Timeout: 5000, Note: "50000 separate buildings: scanning every building at each of the 10^5 walls is 5 * 10^9 checks and runs out of time; the heap sweep is O(n log n)"},
 		},
 		TimeComplexity:  "O(n log n)",
 		SpaceComplexity: "O(n)",
@@ -1145,7 +1152,7 @@ def getSkyline(buildings):
         height = max((h for left, right, h in buildings if left <= x < right), default=0)
         if not result or result[-1][1] != height:
             result.append([x, height])
-    return result`, TimeComplexity: "O(n^2)", SpaceComplexity: "O(n)", Explanation: "The brute force: at each critical x, take the tallest building covering it directly. It uses the same critical x's and the same 'record only changes' rule, so it is a good check for the heap version, but each x re-scans all n buildings."},
+    return result`, TooSlow: true, TimeComplexity: "O(n^2)", SpaceComplexity: "O(n)", Explanation: "The brute force: at each critical x, take the tallest building covering it directly. It uses the same critical x's and the same 'record only changes' rule, so it is a good check for the heap version, but each x re-scans all n buildings."},
 			},
 		},
 		SelfCheck: []SelfCheck{
@@ -1157,4 +1164,61 @@ def getSkyline(buildings):
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, HeapProblems...)
+}
+
+// heapTLSticks is a fixed pseudo-random list of n stick lengths in 1..10^4.
+func heapTLSticks(n int) []int {
+	rng := rand.New(rand.NewSource(19))
+	sticks := make([]int, n)
+	for i := range sticks {
+		sticks[i] = 1 + rng.Intn(10000)
+	}
+	return sticks
+}
+
+// heapTLSticksCost is the Huffman total with two queues: the sorted sticks,
+// and the joined sticks, which come out in increasing order, so the two
+// shortest are always at the front of one queue or the other.
+func heapTLSticksCost(sticks []int) int {
+	a := append([]int(nil), sticks...)
+	sort.Ints(a)
+	var b []int
+	pop := func() int {
+		if len(b) == 0 || (len(a) > 0 && a[0] <= b[0]) {
+			x := a[0]
+			a = a[1:]
+			return x
+		}
+		x := b[0]
+		b = b[1:]
+		return x
+	}
+	total := 0
+	for len(a)+len(b) > 1 {
+		joined := pop() + pop()
+		total += joined
+		b = append(b, joined)
+	}
+	return total
+}
+
+// heapTLBuildings are n buildings [4i, 4i + 2, h] with gaps between them and
+// fixed pseudo-random heights.
+func heapTLBuildings(n int) [][]int {
+	rng := rand.New(rand.NewSource(23))
+	buildings := make([][]int, n)
+	for i := range buildings {
+		buildings[i] = []int{4 * i, 4*i + 2, 1 + rng.Intn(10000)}
+	}
+	return buildings
+}
+
+// heapTLBuildingsSkyline: separate buildings each rise at the left wall and
+// drop to the ground at the right wall.
+func heapTLBuildingsSkyline(n int) [][]int {
+	var out [][]int
+	for _, b := range heapTLBuildings(n) {
+		out = append(out, []int{b[0], b[2]}, []int{b[1], 0})
+	}
+	return out
 }

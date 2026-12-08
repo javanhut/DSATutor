@@ -313,6 +313,7 @@ func judgeAll(problem *practice.Problem, code, language string) *practice.Submit
 			result.Passed = res.Passed
 			result.Error = res.Error
 			result.Message = res.Message
+			result.TimedOut = res.TimedOut
 			if !tc.Hidden {
 				result.Input = tc.Input
 				result.Expected = tc.Expected

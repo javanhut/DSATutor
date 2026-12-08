@@ -9,10 +9,43 @@ trusted code: it runs outside the user's file, so the tracer never records
 its lines.
 """
 
+import ast
 import copy
 import math
 
 MAX_NODES = 10000
+
+
+# ---------------------------------------------------------------------------
+# Rules a problem places on the code itself
+# ---------------------------------------------------------------------------
+
+OPERATOR_SYMBOLS = {'Add': '+', 'Sub': '-', 'Mult': '*', 'Div': '/',
+                    'FloorDiv': '//', 'Mod': '%', 'Pow': '**'}
+
+
+class RuleError(Exception):
+    """The code uses something the problem rules out."""
+
+
+def check_forbidden(src, forbid):
+    """Raise RuleError if src uses anything in forbid: an ast operator name
+    (Add, Sub, Div, FloorDiv, Pow, ...) or any name, attribute or module."""
+    if not forbid:
+        return
+    banned = set(forbid)
+    for node in ast.walk(ast.parse(src)):
+        used = {getattr(node, 'id', None), getattr(node, 'attr', None)}
+        if isinstance(node, (ast.BinOp, ast.AugAssign)):
+            used.add(type(node.op).__name__)
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            used |= {a.name.split('.')[0] for a in node.names}
+            used.add((getattr(node, 'module', None) or '').split('.')[0])
+        hit = used & banned
+        if hit:
+            name = hit.pop()
+            raise RuleError(f"line {node.lineno}: this problem rules out "
+                            f"{OPERATOR_SYMBOLS.get(name, name)}")
 
 
 # ---------------------------------------------------------------------------

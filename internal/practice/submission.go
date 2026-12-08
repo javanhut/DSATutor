@@ -18,15 +18,14 @@ const (
 
 // Submission represents a user's code submission.
 type Submission struct {
-	ID          string            `json:"id"`
-	ProblemID   string            `json:"problemId"`
-	Code        string            `json:"code"`
-	Language    string            `json:"language"`
-	Status      SubmitStatus      `json:"status"`
-	Results     []TestResult      `json:"results"`
-	Complexity  *ComplexityResult `json:"complexity,omitempty"`
-	SubmittedAt time.Time         `json:"submittedAt"`
-	Runtime     int               `json:"runtime"` // Total execution time (ms)
+	ID          string       `json:"id"`
+	ProblemID   string       `json:"problemId"`
+	Code        string       `json:"code"`
+	Language    string       `json:"language"`
+	Status      SubmitStatus `json:"status"`
+	Results     []TestResult `json:"results"`
+	SubmittedAt time.Time    `json:"submittedAt"`
+	Runtime     int          `json:"runtime"` // Total execution time (ms)
 }
 
 // TestResult shows outcome for a single test case.
@@ -42,14 +41,7 @@ type TestResult struct {
 	Output     string      `json:"output,omitempty"`  // what the code printed
 	Note       string      `json:"note,omitempty"`    // what this case checks
 	Hidden     bool        `json:"hidden"`
-}
-
-// ComplexityResult from complexity analysis.
-type ComplexityResult struct {
-	EstimatedTime  string `json:"estimatedTime"`
-	EstimatedSpace string `json:"estimatedSpace"`
-	MeetsRequired  bool   `json:"meetsRequired"`
-	Analysis       string `json:"analysis"`
+	TimedOut   bool        `json:"timedOut,omitempty"` // ran past the case's time limit
 }
 
 // RunRequest represents a request to run code on a test case.
@@ -86,12 +78,11 @@ type SubmitRequest struct {
 
 // SubmitResponse includes all test results.
 type SubmitResponse struct {
-	Status       SubmitStatus      `json:"status"`
-	PassedCount  int               `json:"passedCount"`
-	TotalCount   int               `json:"totalCount"`
-	Results      []TestResult      `json:"results"`
-	TotalRuntime int               `json:"totalRuntime"`
-	Complexity   *ComplexityResult `json:"complexity,omitempty"`
+	Status       SubmitStatus `json:"status"`
+	PassedCount  int          `json:"passedCount"`
+	TotalCount   int          `json:"totalCount"`
+	Results      []TestResult `json:"results"`
+	TotalRuntime int          `json:"totalRuntime"`
 }
 
 // NewSubmitResponse creates a response with initial values.
@@ -102,20 +93,23 @@ func NewSubmitResponse() *SubmitResponse {
 	}
 }
 
-// CalculateStatus determines the final status based on results.
+// CalculateStatus determines the final status based on results. Running out
+// of time outranks crashing, which outranks a wrong answer: a learner whose
+// code is too slow needs to hear that first.
 func (sr *SubmitResponse) CalculateStatus() {
 	if sr.PassedCount == sr.TotalCount && sr.TotalCount > 0 {
 		sr.Status = StatusAccepted
-	} else {
-		// Check for specific error types
-		for _, r := range sr.Results {
-			if !r.Passed {
-				if r.Error != "" {
-					sr.Status = StatusRuntimeError
-					return
-				}
-			}
+		return
+	}
+	sr.Status = StatusWrongAnswer
+	for _, r := range sr.Results {
+		switch {
+		case r.Passed:
+		case r.TimedOut:
+			sr.Status = StatusTimeLimitExceeded
+			return
+		case r.Error != "":
+			sr.Status = StatusRuntimeError
 		}
-		sr.Status = StatusWrongAnswer
 	}
 }

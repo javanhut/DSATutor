@@ -1,5 +1,7 @@
 package practice
 
+import "strings"
+
 // DP1DProblems contains all 1d-dp category problems.
 //
 // Every problem is taught with the six-step DP recipe from Chapter 15, and the
@@ -51,6 +53,7 @@ Return the number of different move sequences that take you from the ground to s
 			{Input: map[string]interface{}{"n": 10}, Expected: 89, Hidden: true, Note: "n = 10: base cases off by one give 55 or 144"},
 			{Input: map[string]interface{}{"n": 20}, Expected: 10946, Hidden: true, Note: "n = 20"},
 			{Input: map[string]interface{}{"n": 25}, Expected: 121393, Hidden: true, Note: "n = 25: plain recursion already makes about 240,000 calls here"},
+			{Input: map[string]interface{}{"n": 45}, Expected: 1836311903, Hidden: true, Timeout: 5000, Note: "n = 45, the largest input: plain recursion makes about 3.7 billion calls and runs out of time; filling the table (or memoising) is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(n)",
@@ -95,7 +98,8 @@ Return the number of different move sequences that take you from the ground to s
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Plain recursion (brute force)",
+					Name:    "Plain recursion (brute force)",
+					TooSlow: true,
 					Code: `def climbStairs(n):
     if n <= 1:          # step 0 or step 1: exactly one way
         return 1
@@ -167,6 +171,7 @@ Return the largest total you can collect.`,
 			{Input: map[string]interface{}{"nums": []int{1, 3, 1, 3, 100}}, Expected: 103, Hidden: true, Note: "a big last house changes which earlier houses to take"},
 			{Input: map[string]interface{}{"nums": []int{400, 1, 1, 400, 1, 400}}, Expected: 1200, Hidden: true, Note: "maximum values with gaps of different lengths"},
 			{Input: map[string]interface{}{"nums": []int{183, 219, 57, 193, 94, 233, 202, 154, 65, 240, 97, 234, 100, 249, 186, 66, 90, 238, 168, 128}}, Expected: 1954, Hidden: true, Note: "20 houses"},
+			{Input: map[string]interface{}{"nums": odlHouses(100, 400)}, Expected: odlRob(odlHouses(100, 400)), Hidden: true, Timeout: 5000, Note: "100 houses, the largest input: plain recursion branches twice per house and makes about 10^21 calls, so it runs out of time; the table is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(n)",
@@ -214,7 +219,8 @@ Return the largest total you can collect.`,
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Plain recursion (brute force)",
+					Name:    "Plain recursion (brute force)",
+					TooSlow: true,
 					Code: `def rob(nums):
     def best_from(i):
         # most money from houses i, i+1, ..., end
@@ -280,6 +286,7 @@ Return the largest total you can collect. With a single house there are no neigh
 			{Input: map[string]interface{}{"nums": []int{200, 3, 140, 20, 10}}, Expected: 340, Hidden: true, Note: "the big first house rules out the last one"},
 			{Input: map[string]interface{}{"nums": []int{0, 0, 0, 0}}, Expected: 0, Hidden: true, Note: "all zeros"},
 			{Input: map[string]interface{}{"nums": []int{94, 40, 49, 65, 21, 21, 106, 80, 92, 81, 679, 4, 61, 6, 237, 12}}, Expected: 1339, Hidden: true, Note: "16 houses"},
+			{Input: map[string]interface{}{"nums": odlHouses(100, 1000)}, Expected: odlRobCircle(odlHouses(100, 1000)), Hidden: true, Timeout: 5000, Note: "100 houses, the largest input: the recursion with a flag branches twice per house and runs out of time; two passes of the line DP are O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(n)",
@@ -327,7 +334,8 @@ Return the largest total you can collect. With a single house there are no neigh
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Recursion with a 'took house 0' flag (brute force)",
+					Name:    "Recursion with a 'took house 0' flag (brute force)",
+					TooSlow: true,
 					Code: `def rob(nums):
     n = len(nums)
     def best_from(i, took_first):
@@ -401,6 +409,7 @@ The tree is given as root, a TreeNode with fields val, left and right. In the ex
 			{Input: map[string]interface{}{"root": []interface{}{0, 0, 0}}, Expected: 0, Hidden: true, Note: "all houses empty"},
 			{Input: map[string]interface{}{"root": []interface{}{1, 10, 10, 100, 1, 1, 100}}, Expected: 203, Hidden: true, Note: "full tree: the root plus all four grandchildren"},
 			{Input: map[string]interface{}{"root": []interface{}{10, 1, 1, nil, nil, 20, 30, 5, nil, nil, nil, 7}}, Expected: 67, Hidden: true, Note: "uneven branches of different depths"},
+			{Input: map[string]interface{}{"root": odlChainTree(odlHouses(80, 10000))}, Expected: odlRob(odlHouses(80, 10000)), Hidden: true, Timeout: 5000, Note: "a chain of 80 houses (each node has only a left child): recursing on children and grandchildren recomputes subtrees about 10^16 times and runs out of time; one post-order pass with (take, skip) pairs is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(h), where h is the height of the tree",
@@ -447,7 +456,8 @@ The tree is given as root, a TreeNode with fields val, left and right. In the ex
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Plain recursion over grandchildren (brute force)",
+					Name:    "Plain recursion over grandchildren (brute force)",
+					TooSlow: true,
 					Code: `def rob(root):
     if root is None:
         return 0
@@ -505,6 +515,7 @@ A code is valid only if it is "1" to "9" or "10" to "26". In particular a code m
 			{Input: map[string]interface{}{"s": "11106"}, Expected: 2, Hidden: true, Note: "1|1|10|6 and 11|10|6"},
 			{Input: map[string]interface{}{"s": "2611055971756562"}, Expected: 4, Hidden: true, Note: "longer mixed string"},
 			{Input: map[string]interface{}{"s": "111111111111111111111111"}, Expected: 75025, Hidden: true, Note: "24 ones: exactly the Climbing Stairs (Fibonacci) count"},
+			{Input: map[string]interface{}{"s": strings.Repeat("1", 98) + "00"}, Expected: 0, Hidden: true, Timeout: 5000, Note: "98 ones then \"00\", the largest input: nothing decodes, but plain recursion tries all of the ~10^20 ways to split the ones before it reaches the zeros, so it runs out of time; the table is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(n)",
@@ -552,7 +563,8 @@ A code is valid only if it is "1" to "9" or "10" to "26". In particular a code m
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Plain recursion (brute force)",
+					Name:    "Plain recursion (brute force)",
+					TooSlow: true,
 					Code: `def numDecodings(s):
     def count_from(i):
         # number of decodings of the suffix s[i:]
@@ -626,6 +638,7 @@ If no combination of coins adds up to amount, return -1. An amount of 0 needs 0 
 			{Input: map[string]interface{}{"coins": []int{2, 4}, "amount": 7}, Expected: -1, Hidden: true, Note: "unreachable even though smaller amounts are reachable: INF + 1 must stay INF"},
 			{Input: map[string]interface{}{"coins": []int{3, 7}, "amount": 13}, Expected: 3, Hidden: true, Note: "3 + 3 + 7, with unreachable amounts (1, 2, 4, 5, ...) along the way"},
 			{Input: map[string]interface{}{"coins": []int{2, 5, 10, 1}, "amount": 27}, Expected: 4, Hidden: true, Note: "unsorted coins: 10 + 10 + 5 + 2"},
+			{Input: map[string]interface{}{"coins": []int{2, 5, 1}, "amount": 99}, Expected: odlFewestCoins([]int{2, 5, 1}, 99), Hidden: true, Timeout: 5000, Note: "amount 99 with coins 1, 2 and 5: plain recursion tries every ordered sequence of coins (about 10^22) and runs out of time; the table is O(amount * k)"},
 		},
 		TimeComplexity:  "O(amount * k)",
 		SpaceComplexity: "O(amount)",
@@ -672,7 +685,8 @@ If no combination of coins adds up to amount, return -1. An amount of 0 needs 0 
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Plain recursion (brute force)",
+					Name:    "Plain recursion (brute force)",
+					TooSlow: true,
 					Code: `def coinChange(coins, amount):
     def fewest(a):
         # fewest coins for amount a, or -1 if impossible
@@ -879,6 +893,7 @@ The same dictionary word may be used any number of times, and not every word has
 			{Input: map[string]interface{}{"s": "goalspecial", "wordDict": []string{"go", "goal", "goals", "special"}}, Expected: true, Hidden: true, Note: "only one of three prefixes (goal) leads to a full split"},
 			{Input: map[string]interface{}{"s": "aaaaaaaaaaaaaaab", "wordDict": []string{"a", "aa", "aaa", "aaaa"}}, Expected: false, Hidden: true, Note: "many ways to cover the a's, but no word ends in b"},
 			{Input: map[string]interface{}{"s": "bb", "wordDict": []string{"a", "b", "bbb", "bbbb"}}, Expected: true, Hidden: true, Note: "dictionary words longer than s"},
+			{Input: map[string]interface{}{"s": strings.Repeat("a", 60) + "b", "wordDict": odlRuns("a", 10)}, Expected: false, Hidden: true, Timeout: 5000, Note: "60 a's then a b, words a to aaaaaaaaaa: plain recursion tries about 10^17 ways to cut the a's before failing on the b, so it runs out of time; the table over start positions is polynomial"},
 		},
 		TimeComplexity:  "O(n^3)",
 		SpaceComplexity: "O(n + m)",
@@ -927,7 +942,8 @@ The same dictionary word may be used any number of times, and not every word has
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Plain recursion (brute force)",
+					Name:    "Plain recursion (brute force)",
+					TooSlow: true,
 					Code: `def wordBreak(s, wordDict):
     def can_from(start):
         # can the suffix s[start:] be cut into words?
@@ -981,7 +997,7 @@ The same dictionary word may be used any number of times, and not every word has
 
 The numbers can be negative or zero. The answer is guaranteed to fit in a 32-bit integer.`,
 		Constraints: []string{
-			"1 <= nums.length <= 2 * 10^4",
+			"1 <= nums.length <= 10^5",
 			"-10 <= nums[i] <= 10",
 			"The product of any subarray fits in a 32-bit integer",
 		},
@@ -1001,6 +1017,7 @@ The numbers can be negative or zero. The answer is guaranteed to fit in a 32-bit
 			{Input: map[string]interface{}{"nums": []int{3, -1, 4}}, Expected: 4, Hidden: true, Note: "a single element beats the whole product (-12)"},
 			{Input: map[string]interface{}{"nums": []int{-4, -3, -2}}, Expected: 12, Hidden: true, Note: "an odd count of negatives: drop one end"},
 			{Input: map[string]interface{}{"nums": []int{1, -2, 3, -4, 5, 0, 6}}, Expected: 120, Hidden: true, Note: "the best run lies before a zero"},
+			{Input: map[string]interface{}{"nums": odlProductNums(100000)}, Expected: odlMaxProduct(odlProductNums(100000)), Hidden: true, Timeout: 5000, Note: "100000 numbers, the largest input: trying every subarray is about 5 * 10^9 products and runs out of time; tracking the largest and smallest product ending here is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(n)",
@@ -1030,7 +1047,7 @@ The numbers can be negative or zero. The answer is guaranteed to fit in a 32-bit
     # Answer: the best subarray can end anywhere
     return max(high)`,
 			Explanation: "Earlier problems needed one number per position. Here the new idea is that the state sometimes needs more than one value: a negative number swaps the roles of the largest and smallest products, so we carry both. It also introduces 'ends exactly at i' states, where the answer is the best over all positions rather than the last cell (you will use that again in Longest Increasing Subsequence).",
-			BruteForce:  "Try every start i and extend the end j one step at a time, multiplying as you go and keeping the best: O(n^2) products, about 2 x 10^8 for n = 20,000. The waste is that the product for (i, j) and (i', j) share all the elements after max(i, i'), yet each start recomputes them.",
+			BruteForce:  "Try every start i and extend the end j one step at a time, multiplying as you go and keeping the best: O(n^2) products, about 5 x 10^9 for n = 100,000. The waste is that the product for (i, j) and (i', j) share all the elements after max(i, i'), yet each start recomputes them.",
 			KeyInsight:  "The best product ending at i only depends on the extreme products ending at i-1: the largest (if x is positive) or the smallest (if x is negative), or neither (start fresh at x, e.g. after a zero). Keeping max and min per position captures all three cases.",
 			WhyItWorks:  "Subproblem: high[i] and low[i] are the largest and smallest products over subarrays ending exactly at i. Recurrence: such a subarray is either [x] alone or a subarray ending at i-1 extended by x. Multiplying by x is monotonic: for x >= 0 it preserves order, for x < 0 it reverses it. So the largest extended product is either high[i-1] * x or low[i-1] * x, and the same two values bound the smallest; comparing them with x alone covers every case, including zeros. Base case: index 0 has one subarray. Every subarray ends somewhere, so max(high) over all i is the answer.",
 			CommonMistakes: []string{
@@ -1050,7 +1067,8 @@ The numbers can be negative or zero. The answer is guaranteed to fit in a 32-bit
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Every subarray (brute force)",
+					Name:    "Every subarray (brute force)",
+					TooSlow: true,
 					Code: `def maxProduct(nums):
     best = nums[0]
     for start in range(len(nums)):
@@ -1117,6 +1135,7 @@ A subsequence keeps some of the elements (at least one) in their original order,
 			{Input: map[string]interface{}{"nums": []int{-2, -1}}, Expected: 2, Hidden: true, Note: "negative values"},
 			{Input: map[string]interface{}{"nums": []int{2, 2, 3, 3, 4, 4}}, Expected: 3, Hidden: true, Note: "duplicates mixed with increases"},
 			{Input: map[string]interface{}{"nums": []int{3, 5, 6, 2, 5, 4, 19, 5, 6, 7, 12}}, Expected: 6, Hidden: true, Note: "a later, lower start (2, 4, 5, 6, 7, 12) beats the early run 3, 5, 6, 19"},
+			{Input: map[string]interface{}{"nums": odlZigzag(60)}, Expected: odlLIS(odlZigzag(60)), Hidden: true, Timeout: 5000, Note: "60 numbers that mostly rise: take-or-skip recursion explores close to 2^60 subsequences and runs out of time; the O(n^2) table finishes at once"},
 		},
 		TimeComplexity:  "O(n^2)",
 		SpaceComplexity: "O(n)",
@@ -1163,7 +1182,8 @@ A subsequence keeps some of the elements (at least one) in their original order,
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Take-or-skip recursion (brute force)",
+					Name:    "Take-or-skip recursion (brute force)",
+					TooSlow: true,
 					Code: `def lengthOfLIS(nums):
     def longest_from(i, prev):
         # longest increasing subsequence of nums[i:] using only values > prev
@@ -1235,6 +1255,7 @@ Return true if such a split exists, and false otherwise.`,
 			{Input: map[string]interface{}{"nums": []int{1, 1}}, Expected: true, Hidden: true, Note: "smallest true case"},
 			{Input: map[string]interface{}{"nums": []int{100, 100, 100, 100, 100, 99, 97, 2}}, Expected: false, Hidden: true, Note: "large values, even total 698, half 349 unreachable"},
 			{Input: map[string]interface{}{"nums": []int{14, 9, 8, 4, 3, 2}}, Expected: true, Hidden: true, Note: "14 + 6 = 9 + 8 + 3 (half is 20)"},
+			{Input: map[string]interface{}{"nums": odlEvens(60)}, Expected: false, Hidden: true, Timeout: 5000, Note: "60 even numbers whose half-total is odd, so no subset reaches it: take-or-skip recursion tries about 2^59 subsets before giving up and runs out of time; the reachable-sums table is O(n * target)"},
 		},
 		TimeComplexity:  "O(n * target)",
 		SpaceComplexity: "O(target)",
@@ -1287,7 +1308,8 @@ Return true if such a split exists, and false otherwise.`,
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Take-or-skip recursion (brute force)",
+					Name:    "Take-or-skip recursion (brute force)",
+					TooSlow: true,
 					Code: `def canPartition(nums):
     total = sum(nums)
     if total % 2 == 1:
@@ -1585,4 +1607,143 @@ If several palindromic substrings share the maximum length, return any one of th
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, DP1DProblems...)
+}
+
+// odlHouses is a deterministic list of n values in [0, max].
+func odlHouses(n, max int) []int {
+	nums := make([]int, n)
+	x := 12345
+	for i := range nums {
+		x = (x*1103515245 + 12345) % (1 << 31)
+		nums[i] = x % (max + 1)
+	}
+	return nums
+}
+
+// odlRob is the House Robber table: best[i] = max(best[i-1], best[i-2] + nums[i]).
+func odlRob(nums []int) int {
+	prev, cur := 0, 0
+	for _, v := range nums {
+		prev, cur = cur, max(cur, prev+v)
+	}
+	return cur
+}
+
+// odlRobCircle skips either the first or the last house.
+func odlRobCircle(nums []int) int {
+	if len(nums) == 1 {
+		return nums[0]
+	}
+	return max(odlRob(nums[1:]), odlRob(nums[:len(nums)-1]))
+}
+
+// odlChainTree is a tree in level order where every node has only a left
+// child: [v0, v1, nil, v2, nil, ...]. Robbing it is House Robber on vals.
+func odlChainTree(vals []int) []interface{} {
+	tree := []interface{}{vals[0]}
+	for _, v := range vals[1:] {
+		tree = append(tree, v, nil)
+	}
+	return tree[:len(tree)-1]
+}
+
+// odlFewestCoins is the Coin Change table, -1 when amount is unreachable.
+func odlFewestCoins(coins []int, amount int) int {
+	best := make([]int, amount+1)
+	for a := 1; a <= amount; a++ {
+		best[a] = -1
+		for _, c := range coins {
+			if c <= a && best[a-c] != -1 && (best[a] == -1 || best[a-c]+1 < best[a]) {
+				best[a] = best[a-c] + 1
+			}
+		}
+	}
+	return best[amount]
+}
+
+// odlRuns returns ch, ch+ch, ... up to k copies.
+func odlRuns(ch string, k int) []string {
+	words := make([]string, k)
+	for i := range words {
+		words[i] = strings.Repeat(ch, i+1)
+	}
+	return words
+}
+
+// odlProductNums draws from {-2, -1, 0, 1, 2} with a 0 at least every 20
+// numbers, so every product fits in 32 bits.
+func odlProductNums(n int) []int {
+	pick := []int{2, -1, 1, -2, 1, 2, -1, 0, 1, -2, 2, 1}
+	nums := make([]int, n)
+	x := 777
+	for i := range nums {
+		x = (x*1103515245 + 12345) % (1 << 31)
+		nums[i] = pick[x%len(pick)]
+		if i%20 == 19 {
+			nums[i] = 0
+		}
+	}
+	return nums
+}
+
+// odlMaxProduct tries every subarray that contains no zero (a zero ends it,
+// and a subarray with a zero has product 0, which the zero alone also gives).
+// Zero-free runs are short, so this is O(n * run length).
+func odlMaxProduct(nums []int) int {
+	best := nums[0]
+	for i := range nums {
+		p := 1
+		for j := i; j < len(nums); j++ {
+			p *= nums[j]
+			best = max(best, p)
+			if nums[j] == 0 {
+				break
+			}
+		}
+	}
+	return best
+}
+
+// odlZigzag rises by 2 per step with every odd index bumped up by 3:
+// 0, 5, 4, 9, 8, 13, ...
+func odlZigzag(n int) []int {
+	nums := make([]int, n)
+	for i := range nums {
+		nums[i] = 2*i + 3*(i%2)
+	}
+	return nums
+}
+
+// odlLIS is the O(n^2) longest strictly increasing subsequence table.
+func odlLIS(nums []int) int {
+	ends := make([]int, len(nums))
+	best := 0
+	for i := range nums {
+		ends[i] = 1
+		for j := 0; j < i; j++ {
+			if nums[j] < nums[i] {
+				ends[i] = max(ends[i], ends[j]+1)
+			}
+		}
+		best = max(best, ends[i])
+	}
+	return best
+}
+
+// odlEvens is n even numbers in [2, 100] whose total is 2 more than a
+// multiple of 4, so half the total is odd and no subset of evens reaches it.
+func odlEvens(n int) []int {
+	nums := make([]int, n)
+	total := 0
+	x := 4242
+	for i := 0; i < n-1; i++ {
+		x = (x*1103515245 + 12345) % (1 << 31)
+		nums[i] = 2 * (1 + x%50)
+		total += nums[i]
+	}
+	nums[n-1] = 2
+	if total%4 == 2 {
+		nums[n-1] = 4
+	}
+	return nums
 }

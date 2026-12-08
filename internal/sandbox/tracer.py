@@ -577,6 +577,7 @@ class DSATracer:
 
         try:
             sys.setrecursionlimit(RECURSION_LIMIT)
+            harness.check_forbidden(self.user_code, (self.harness or {}).get('forbid'))
             harden()
 
             # Problem-specific definitions (e.g. LeetCode's Node class) run untraced

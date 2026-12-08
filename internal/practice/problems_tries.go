@@ -24,7 +24,7 @@ Implement the ` + "`Trie`" + ` class:
 		Constraints: []string{
 			"1 <= word.length, prefix.length <= 2000",
 			"word and prefix consist only of lowercase English letters",
-			"At most 3 * 10^4 calls in total to insert, search and startsWith",
+			"At most 10^5 calls in total to insert, search and startsWith",
 		},
 		Examples: []Example{
 			{Input: "[\"Trie\",\"insert\",\"search\",\"search\",\"startsWith\",\"insert\",\"search\"]\n[[],[\"apple\"],[\"apple\"],[\"app\"],[\"app\"],[\"app\"],[\"app\"]]", Output: "[null,null,true,false,true,null,true]", Explanation: "After inserting \"apple\", the path a-p-p exists, so startsWith(\"app\") is true, but search(\"app\") is false: no word ends at that node. After insert(\"app\") the node is marked as a word end and search(\"app\") becomes true."},
@@ -36,6 +36,7 @@ Implement the ` + "`Trie`" + ` class:
 			{Input: map[string]interface{}{"operations": []string{"Trie", "insert", "insert", "search", "search", "startsWith"}, "values": [][]string{{}, {"app"}, {"apple"}, {"app"}, {"appl"}, {"apples"}}}, Expected: []interface{}{nil, nil, nil, true, false, false}, Hidden: true, Note: "a short word inserted before a longer one keeps its end flag"},
 			{Input: map[string]interface{}{"operations": []string{"Trie", "insert", "insert", "search", "startsWith", "startsWith"}, "values": [][]string{{}, {"a"}, {"a"}, {"a"}, {"a"}, {"b"}}}, Expected: []interface{}{nil, nil, nil, true, true, false}, Hidden: true, Note: "inserting the same word twice; one-letter words"},
 			{Input: map[string]interface{}{"operations": []string{"Trie", "insert", "startsWith", "startsWith", "search"}, "values": [][]string{{}, {"hello"}, {"hello"}, {"helloo"}, {"hell"}}}, Expected: []interface{}{nil, nil, true, false, false}, Hidden: true, Note: "a whole word is its own prefix; a longer prefix is not"},
+			{Input: trieTLPrefixInput(50000), Expected: trieTLPrefixExpected(50000), Hidden: true, Timeout: 5000, Note: "50000 inserts, then 49999 startsWith calls (almost all for prefixes nothing starts with): scanning every stored word per startsWith is about 2.5 * 10^9 checks and runs out of time; walking the trie is O(L) per call"},
 		},
 		TimeComplexity:  "O(L) per operation, L = length of the word or prefix",
 		SpaceComplexity: "O(total letters inserted)",
@@ -81,7 +82,7 @@ class Trie:
     def startsWith(self, prefix: str) -> bool:
         return self._walk(prefix) is not None     # any node on the path will do`,
 			Explanation: "The first rung builds the data structure itself, exactly as chapter 10 presents it. Each node maps letters to child nodes (the hash maps from chapter 2) and has a flag for 'a word ends here'. All three operations are a walk from the root, one letter at a time: insert creates missing nodes on the way, search and startsWith only follow existing edges, and they differ only in whether the end flag is checked.",
-			BruteForce:  "Store the words in a Python set. search is then an O(L) hash lookup, but startsWith has to test every stored word: O(N * L) for N words. With 3 * 10^4 operations on 10^4 stored words that is up to 3 * 10^8 startswith checks. The waste: words that share a prefix are compared separately, letter by letter, over and over.",
+			BruteForce:  "Store the words in a Python set. search is then an O(L) hash lookup, but startsWith has to test every stored word: O(N * L) for N words. With 10^5 operations, half of them inserts, that is up to 2.5 * 10^9 startswith checks. The waste: words that share a prefix are compared separately, letter by letter, over and over.",
 			KeyInsight:  "Store shared prefixes once. Then 'does any word start with p?' is 'does the path spelled by p exist?', which takes len(p) steps no matter how many words are stored.",
 			WhyItWorks:  "Invariant: a path from the root spelling s exists iff some inserted word starts with s, and the node at the end of that path has is_end == True iff s itself was inserted. insert keeps both true: it creates exactly the missing nodes along word's path (so every prefix of word now has a path) and sets is_end only on word's last node. So startsWith(p) is 'the path for p exists' and search(w) is 'the path for w exists and ends at a node with is_end'. Each operation touches one node per letter, so it costs O(L), independent of how many words are stored.",
 			CommonMistakes: []string{
@@ -110,7 +111,7 @@ class Trie:
         return word in self.words
 
     def startsWith(self, prefix):
-        return any(w.startswith(prefix) for w in self.words)   # scans every word`, TimeComplexity: "O(L) insert and search, O(N * L) startsWith", SpaceComplexity: "O(total letters inserted)", Explanation: "A hash set answers search just as fast, but has no structure for prefixes, so startsWith must check every word. This is why a trie beats a hash set as soon as prefix queries matter."},
+        return any(w.startswith(prefix) for w in self.words)   # scans every word`, TooSlow: true, TimeComplexity: "O(L) insert and search, O(N * L) startsWith", SpaceComplexity: "O(total letters inserted)", Explanation: "A hash set answers search just as fast, but has no structure for prefixes, so startsWith must check every word. This is why a trie beats a hash set as soon as prefix queries matter."},
 			},
 		},
 		SelfCheck: []SelfCheck{
@@ -140,7 +141,7 @@ Implement the ` + "`WordDictionary`" + ` class:
 			"word in addWord consists of lowercase English letters",
 			"word in search consists of '.' or lowercase English letters",
 			"There are at most 2 dots in each search query",
-			"At most 10^4 calls in total to addWord and search",
+			"At most 3 * 10^4 calls in total to addWord and search",
 		},
 		Examples: []Example{
 			{Input: "[\"WordDictionary\",\"addWord\",\"addWord\",\"addWord\",\"search\",\"search\",\"search\",\"search\"]\n[[],[\"bad\"],[\"dad\"],[\"mad\"],[\"pad\"],[\"bad\"],[\".ad\"],[\"b..\"]]", Output: "[null,null,null,null,false,true,true,true]", Explanation: "\"pad\" was never added. \".ad\" matches bad, dad and mad. \"b..\" matches bad."},
@@ -152,6 +153,7 @@ Implement the ` + "`WordDictionary`" + ` class:
 			{Input: map[string]interface{}{"operations": []string{"WordDictionary", "addWord", "addWord", "search", "search", "search"}, "values": [][]string{{}, {"at"}, {"and"}, {"an."}, {"a.d."}, {"..d"}}}, Expected: []interface{}{nil, nil, nil, true, false, true}, Hidden: true, Note: "a dot must try every child, not just the first"},
 			{Input: map[string]interface{}{"operations": []string{"WordDictionary", "addWord", "search", "search"}, "values": [][]string{{}, {"abc"}, {"ab"}, {"abc."}}}, Expected: []interface{}{nil, nil, false, false}, Hidden: true, Note: "a prefix of a word is not a match"},
 			{Input: map[string]interface{}{"operations": []string{"WordDictionary", "addWord", "addWord", "search", "search", "search"}, "values": [][]string{{}, {"xyz"}, {"xbz"}, {"x.z"}, {"..a"}, {"x.."}}}, Expected: []interface{}{nil, nil, nil, true, false, true}, Hidden: true, Note: "wildcard in the middle reaches both branches"},
+			{Input: trieTLWildInput(15000), Expected: trieTLWildExpected(15000), Hidden: true, Timeout: 5000, Note: "15000 words of 25 letters sharing a 20-letter start, then 15000 searches that almost all fail: comparing each query with every stored word is about 2.25 * 10^8 word comparisons of some 20 letters each and runs out of time; the trie walk is O(L) per search"},
 		},
 		TimeComplexity:  "O(L) addWord; O(L) search without dots, O(26^d * L) with d dots",
 		SpaceComplexity: "O(total letters added)",
@@ -226,7 +228,7 @@ class WordDictionary:
         for w in self.words:                     # compare against every stored word
             if len(w) == len(word) and all(p == '.' or p == c for p, c in zip(word, w)):
                 return True
-        return False`, TimeComplexity: "O(N * L) per search for N words", SpaceComplexity: "O(total letters added)", Explanation: "Stores words in a list and checks each one of equal length against the pattern. No pruning by prefix, so every query scans every word."},
+        return False`, TooSlow: true, TimeComplexity: "O(N * L) per search for N words", SpaceComplexity: "O(total letters added)", Explanation: "Stores words in a list and checks each one of equal length against the pattern. No pruning by prefix, so every query scans every word."},
 			},
 		},
 		SelfCheck: []SelfCheck{
@@ -267,6 +269,7 @@ To trace a word, start on a cell holding its first letter, then move step by ste
 			{Input: map[string]interface{}{"board": [][]string{{"o", "a", "a", "n"}, {"e", "t", "a", "e"}, {"i", "h", "k", "r"}, {"i", "f", "l", "v"}}, "words": []string{"oa", "oaa", "oat", "oath", "eta", "hike"}}, Expected: []string{"oa", "oat", "oath", "oaa", "eta"}, Hidden: true, Note: "words that share prefixes are all found in one walk"},
 			{Input: map[string]interface{}{"board": [][]string{{"a", "b", "c"}, {"a", "e", "d"}, {"a", "f", "g"}}, "words": []string{"abcdefg", "gfedcbaaa", "eaabcdgfa", "befa", "dgc", "ade"}}, Expected: []string{"abcdefg", "befa", "eaabcdgfa", "gfedcbaaa"}, Hidden: true, Note: "long snaking paths: cells must be restored after each branch"},
 			{Input: map[string]interface{}{"board": [][]string{{"x", "y"}, {"z", "w"}}, "words": []string{"q", "xyzw", "xy"}}, Expected: []string{"xy"}, Hidden: true, Note: "letters not on the board are pruned immediately"},
+			{Input: map[string]interface{}{"board": trieTLBoard(), "words": trieTLBoardWords(29000)}, Expected: trieTLBoardFound(), Hidden: true, Timeout: 5000, Note: "a 12 x 12 board of a's and 29011 words, 29000 of them aaaa plus six letters the board lacks: running Word Search once per word repeats the same walk of every path of four a's (about 5 * 10^4 steps) for each word and runs out of time; one trie walk does it once for all of them"},
 		},
 		TimeComplexity:  "O(m * n * 3^L), L = longest word length",
 		SpaceComplexity: "O(W) for W total letters in words",
@@ -356,7 +359,7 @@ def findWords(board, words):
 
         return any(dfs(r, c, 0, set()) for r in range(rows) for c in range(cols))
 
-    return [w for w in words if exists(w)]`, TimeComplexity: "O(W * m * n * 3^L) for W words", SpaceComplexity: "O(L)", Explanation: "Runs the chapter 12 Word Search for each word independently. Correct and simple, but repeats the same board walks for every word that shares a prefix."},
+    return [w for w in words if exists(w)]`, TooSlow: true, TimeComplexity: "O(W * m * n * 3^L) for W words", SpaceComplexity: "O(L)", Explanation: "Runs the chapter 12 Word Search for each word independently. Correct and simple, but repeats the same board walks for every word that shares a prefix."},
 			},
 		},
 		SelfCheck: []SelfCheck{
@@ -368,4 +371,109 @@ def findWords(board, words):
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, TriesProblems...)
+}
+
+// trieTLCode writes i in base len(letters) with exactly width letters.
+func trieTLCode(i, width int, letters string) string {
+	b := make([]byte, width)
+	for k := width - 1; k >= 0; k-- {
+		b[k] = letters[i%len(letters)]
+		i /= len(letters)
+	}
+	return string(b)
+}
+
+const trieTLAlphabet = "abcdefghijklmnopqrstuvwxyz"
+
+// trieTLPrefixInput inserts n words "w" + 4 letters, then asks startsWith
+// n - 1 times: every 500th prefix is the start of an inserted word, the rest
+// begin with x, which no word does.
+func trieTLPrefixInput(n int) map[string]interface{} {
+	ops := []string{"Trie"}
+	vals := [][]string{{}}
+	for i := 0; i < n; i++ {
+		ops = append(ops, "insert")
+		vals = append(vals, []string{"w" + trieTLCode(i, 4, trieTLAlphabet)})
+	}
+	for i := 0; i < n-1; i++ {
+		prefix := "x" + trieTLCode(i, 4, trieTLAlphabet)
+		if i%500 == 0 {
+			prefix = "w" + trieTLCode(i, 4, trieTLAlphabet)[:2]
+		}
+		ops = append(ops, "startsWith")
+		vals = append(vals, []string{prefix})
+	}
+	return map[string]interface{}{"operations": ops, "values": vals}
+}
+
+func trieTLPrefixExpected(n int) []interface{} {
+	out := make([]interface{}, 1+n, 1+n+n-1)
+	for i := 0; i < n-1; i++ {
+		out = append(out, i%500 == 0)
+	}
+	return out
+}
+
+// trieTLWildInput adds n words of 20 a's plus 5 letters from a..m, then runs n
+// searches: every 100th is a dot, 19 a's and the last word's 5 letters (only
+// the last word matches); the rest end in z, which no word has.
+func trieTLWildInput(n int) map[string]interface{} {
+	const am = "abcdefghijklm"
+	start := "aaaaaaaaaaaaaaaaaaaa"
+	ops := []string{"WordDictionary"}
+	vals := [][]string{{}}
+	for i := 0; i < n; i++ {
+		ops = append(ops, "addWord")
+		vals = append(vals, []string{start + trieTLCode(i, 5, am)})
+	}
+	for i := 0; i < n; i++ {
+		query := start + trieTLCode(i, 5, am)[:4] + "z"
+		if i%100 == 0 {
+			query = "." + start[1:] + trieTLCode(n-1, 5, am)
+		}
+		ops = append(ops, "search")
+		vals = append(vals, []string{query})
+	}
+	return map[string]interface{}{"operations": ops, "values": vals}
+}
+
+func trieTLWildExpected(n int) []interface{} {
+	out := make([]interface{}, 1+n, 1+2*n)
+	for i := 0; i < n; i++ {
+		out = append(out, i%100 == 0)
+	}
+	return out
+}
+
+// trieTLBoard is 12 x 12, all a except a b in the bottom-right corner.
+func trieTLBoard() [][]string {
+	board := make([][]string, 12)
+	for r := range board {
+		board[r] = make([]string, 12)
+		for c := range board[r] {
+			board[r][c] = "a"
+		}
+	}
+	board[11][11] = "b"
+	return board
+}
+
+// trieTLBoardFound are the words of trieTLBoardWords that the board holds:
+// runs of 1 to 10 a's, and ab (next to the corner b).
+func trieTLBoardFound() []string {
+	found := []string{"ab"}
+	for k := 1; k <= 10; k++ {
+		found = append(found, "aaaaaaaaaa"[:k])
+	}
+	return found
+}
+
+// trieTLBoardWords is trieTLBoardFound plus n distinct words aaaa + 6 letters
+// from c..z, none of which is on the board.
+func trieTLBoardWords(n int) []string {
+	words := trieTLBoardFound()
+	for i := 0; i < n; i++ {
+		words = append(words, "aaaa"+trieTLCode(i, 6, trieTLAlphabet[2:]))
+	}
+	return words
 }

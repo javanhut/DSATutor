@@ -78,6 +78,12 @@ type Harness struct {
 	// for problems with many correct answers. It returns a bool or a
 	// (bool, message) tuple and replaces Compare when set.
 	Validator string `json:"validator,omitempty"`
+
+	// Forbid lists what the problem rules out, checked against the learner's
+	// Python before it runs: ast operator names (Add, Sub, Div, FloorDiv,
+	// Pow) or any name, attribute or imported module (heapq, sorted, pow).
+	// Oxigen code is not checked.
+	Forbid []string `json:"forbid,omitempty"`
 }
 
 // SelfCheck is a question the learner answers after solving, to explain the
@@ -150,6 +156,10 @@ type AltSolution struct {
 	TimeComplexity  string `json:"timeComplexity"`
 	SpaceComplexity string `json:"spaceComplexity"`
 	Explanation     string `json:"explanation"`
+	// TooSlow marks an alternative the timed test cases (TestCase.Timeout)
+	// exist to reject. The judge tests check it passes every untimed case
+	// and fails at least one timed case.
+	TooSlow bool `json:"tooSlow,omitempty"`
 }
 
 // ProblemIndex represents the master index of all problems.

@@ -184,6 +184,7 @@ func oxigenResponse(stdout, stderr []byte, runErr error, timeout int, judged boo
 	res := oxigenResult{ExecuteResponse: &ExecuteResponse{Steps: []Step{}}}
 	if errors.Is(runErr, context.DeadlineExceeded) {
 		res.Error = fmt.Sprintf("Execution timed out after %d ms", timeout)
+		res.TimedOut = true
 		return res
 	}
 

@@ -1,5 +1,10 @@
 package practice
 
+import (
+	"math/rand"
+	"strings"
+)
+
 // SlidingWindowProblems contains all sliding-window category problems.
 //
 // Ladder (Chapter 4): the buy/sell window (left edge = cheapest day so far),
@@ -44,6 +49,7 @@ Think of it as a window [buy, sell] over the days: the left edge is the day you 
 			{Input: map[string]interface{}{"prices": []int{2, 1, 2, 1, 0, 1, 2}}, Expected: 2, Hidden: true, Note: "the buy day moves several times; the answer uses the last low"},
 			{Input: map[string]interface{}{"prices": []int{1, 2}}, Expected: 1, Note: "two days, rising"},
 			{Input: map[string]interface{}{"prices": []int{3, 1, 5, 4, 6}}, Expected: 5, Hidden: true, Note: "a small dip (5 to 4) must not move the buy day off the real low"},
+			{Input: map[string]interface{}{"prices": swLadderPrices(100000)}, Expected: swLadderBestProfit(swLadderPrices(100000)), Hidden: true, Timeout: 5000, Note: "100000 days: trying every buy/sell pair is about 5 billion pairs and runs out of time; one pass that keeps the cheapest day so far is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(1)",
@@ -93,6 +99,7 @@ Think of it as a window [buy, sell] over the days: the left edge is the day you 
 					TimeComplexity:  "O(n^2)",
 					SpaceComplexity: "O(1)",
 					Explanation:     "Checks all n(n-1)/2 buy/sell pairs. Correct, and a good way to check the fast version on small inputs, but far too slow for 10^5 days.",
+					TooSlow:         true,
 				},
 				{
 					Name: "Running minimum",
@@ -361,6 +368,7 @@ If k is 0, no non-empty substring qualifies, so return 0.`,
 			{Input: map[string]interface{}{"s": "aabbcc", "k": 1}, Expected: 2, Hidden: true, Note: "a set of characters is not enough: removing one copy of b must not forget the other"},
 			{Input: map[string]interface{}{"s": "abcadcacacaca", "k": 3}, Expected: 11, Hidden: true, Note: "the long answer \"cadcacacaca\" sits at the end, after the window drops a and b"},
 			{Input: map[string]interface{}{"s": "aabacbebebe", "k": 3}, Expected: 7, Hidden: true, Note: "\"cbebebe\": the window keeps shrinking past several copies of the same letter"},
+			{Input: map[string]interface{}{"s": swLadderTwoBlocks(1000, 49000), "k": 2}, Expected: 49000, Hidden: true, Timeout: 5000, Note: "50000 letters, k = 2: 1000 mixed a/b, then 49000 mixed c/d, so the answer is the whole c/d block. Extending from every start walks about 1.2 billion steps and runs out of time; the sliding window is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(k)",
@@ -419,6 +427,7 @@ If k is 0, no non-empty substring qualifies, so return 0.`,
 					TimeComplexity:  "O(n^2)",
 					SpaceComplexity: "O(k)",
 					Explanation:     "From each start, add characters until a (k + 1)-th different one appears. A set is fine here because characters are only added, never removed. Correct, but it rebuilds the set from scratch for every start.",
+					TooSlow:         true,
 				},
 				{
 					Name: "Jump left using last-seen indices",
@@ -476,6 +485,7 @@ Return the length of the longest substring (contiguous run) that can be made of 
 			{Input: map[string]interface{}{"s": "BAAAB", "k": 2}, Expected: 5, Hidden: true, Note: "the most common letter is in the middle"},
 			{Input: map[string]interface{}{"s": "AAABBBCCCA", "k": 2}, Expected: 5, Hidden: true, Note: "three letters compete for the majority"},
 			{Input: map[string]interface{}{"s": "AABCDAA", "k": 2}, Expected: 4, Hidden: true, Note: "the majority letter leaves the window, so the stored max_freq goes stale"},
+			{Input: map[string]interface{}{"s": strings.Repeat("AB", 50000), "k": 20000}, Expected: 40001, Hidden: true, Timeout: 5000, Note: "100000 letters ABAB..., k = 20000: a window of length L has L / 2 rounded down of its minority letter, so the longest is 2k + 1 = 40001. Checking every window is about 5 billion steps and runs out of time; the sliding window is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(1)",
@@ -532,6 +542,7 @@ Return the length of the longest substring (contiguous run) that can be made of 
 					TimeComplexity:  "O(n^2)",
 					SpaceComplexity: "O(1)",
 					Explanation:     "Checks every window with the exact majority count. Clear and correct; useful to test the fast version.",
+					TooSlow:         true,
 				},
 				{
 					Name: "One window per target letter",
@@ -871,6 +882,7 @@ If no substring of s contains all of t, return the empty string "". The tests ar
 			{Input: map[string]interface{}{"s": "aa", "t": "aa"}, Expected: "aa", Hidden: true, Note: "t is made of one repeated letter"},
 			{Input: map[string]interface{}{"s": "cabwefgewcwaefgcf", "t": "cae"}, Expected: "cwae", Hidden: true, Note: "longer string; the shortest window appears late"},
 			{Input: map[string]interface{}{"s": "aaflslflsldkalskaaa", "t": "aaa"}, Expected: "aaa", Hidden: true, Note: "count-based: three a's needed, only the last run has them close together"},
+			{Input: map[string]interface{}{"s": swLadderCoverAtEnd(50000), "t": "cbaa"}, Expected: "aXaYbZc", Hidden: true, Timeout: 5000, Note: "50000 letters where a, b and c appear only in the last 7: rebuilding a Counter for every (start, end) pair is far past a billion steps and runs out of time; the grow/shrink window is O(m + n)"},
 		},
 		TimeComplexity:  "O(m + n)",
 		SpaceComplexity: "O(m + n)",
@@ -944,6 +956,7 @@ def minWindow(s, t):
 					TimeComplexity:  "O(n^3)",
 					SpaceComplexity: "O(n)",
 					Explanation:     "need - Counter(piece) is empty exactly when piece has at least as many of each character as t. Stopping at the first cover for each start keeps it simple. Fine for tests, hopeless for n = 10^5.",
+					TooSlow:         true,
 				},
 			},
 		},
@@ -1069,4 +1082,52 @@ def maxSlidingWindow(nums, k):
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, SlidingWindowProblems...)
+}
+
+// swLadderPrices is a fixed pseudo-random list of prices 0..10000.
+func swLadderPrices(n int) []int {
+	rng := rand.New(rand.NewSource(31))
+	prices := make([]int, n)
+	for i := range prices {
+		prices[i] = rng.Intn(10001)
+	}
+	return prices
+}
+
+// swLadderBestProfit sells on each day at the lowest price seen before it.
+func swLadderBestProfit(prices []int) int {
+	lowest, best := prices[0], 0
+	for _, p := range prices[1:] {
+		best = max(best, p-lowest)
+		lowest = min(lowest, p)
+	}
+	return best
+}
+
+// swLadderTwoBlocks is a pseudo-random a/b block followed by a pseudo-random
+// c/d block. With k = 2 no window can cross the border by more than one run
+// on each side, so the longest window is the c/d block.
+func swLadderTwoBlocks(first, second int) string {
+	rng := rand.New(rand.NewSource(32))
+	b := make([]byte, first+second)
+	for i := range b {
+		letters := "ab"
+		if i >= first {
+			letters = "cd"
+		}
+		b[i] = letters[rng.Intn(2)]
+	}
+	return string(b)
+}
+
+// swLadderCoverAtEnd is filler letters without a, b or c, ending in the only
+// window that covers "cbaa".
+func swLadderCoverAtEnd(n int) string {
+	const filler = "defghijklmnopqrstuvwxyzDEFGHIJKLMNOPQRSTUVWXYZ"
+	rng := rand.New(rand.NewSource(33))
+	b := make([]byte, n-7)
+	for i := range b {
+		b[i] = filler[rng.Intn(len(filler))]
+	}
+	return string(b) + "aXaYbZc"
 }

@@ -15,7 +15,7 @@ learner's Submit uses.
 | **Subgoal labels** (Catrambone 1998; Margulieux, Morrison & Guzdial 2012, 2016, in programming) | Worked-example steps, walkthrough steps and the "plan" hint are labelled with the subgoal they achieve ("Grow the window", "Shrink until valid"). The same labels recur across a chapter, so the learner gets a reusable plan. |
 | **Self-explanation** (Chi et al. 1989, 1994; Bisra et al. 2018 meta-analysis) and **elaborative interrogation** (Dunlosky et al. 2013) | Hint 1 is a question. Solutions explain *why*, with an invariant or correctness argument, not just *what*. Each problem ends with SelfCheck "why/what if" questions answered before the model answer is shown. |
 | **Retrieval practice** (Roediger & Karpicke 2006; Dunlosky et al. 2013, "high utility") | Chapters end with CheckQuestions answered from memory, with the answer revealed only after an attempt. |
-| **Spaced practice** (Cepeda et al. 2006; Dunlosky et al. 2013) | Solved problems come back in the Review queue. The first review is after 3 days, and each later interval grows about 2.5× (1.2× if rated Hard, 3.5× if Easy, back to 1 day if the solution was needed). CheckQuestions include questions about earlier chapters. |
+| **Spaced practice** (Cepeda et al. 2006; Dunlosky et al. 2013) | Solved problems come back in the Review queue. Intervals follow a fixed ladder of 1, 3, 7, 14, 30, 60 and 120 days: Good moves up a step, Easy two, Hard repeats the gap, and needing the solution restarts at 1 day. Only days actually waited count, so cramming doesn't push a problem out. CheckQuestions include questions about earlier chapters. |
 | **Interleaving for telling similar problem types apart** (Rohrer & Taylor 2007; Brunmair & Richter 2019 meta-analysis) | Mixed Practice draws from every unlocked category and hides the category. The learner names the pattern before coding. Each chapter has at least one "which pattern fits?" question that contrasts it with earlier ones. |
 | **Productive struggle / desirable difficulties** (Bjork 1994; Kapur 2016) | After the chapter, the learner attempts a problem first. The solution stays behind a soft gate until the learner has submitted once or used all hints. |
 | **Trace and explain before writing** (Lister et al. 2004, 2009; PRIMM, Sentance et al. 2019) | Worked steps carry a concrete `State` trace. The visualizer replays any run line by line. CheckQuestions include "what does this code return / what is `left` after…" items. |
@@ -146,6 +146,7 @@ it builds on.
 | Class with operations | `Mode: "design"`; inputs `{"operations": [...], "values": [[...], ...]}` where the first operation is the class name and its values are the constructor args; expected has `nil` for calls that return nothing |
 | Encode/decode pair | `Mode: "roundtrip", Function: "encode,decode"` (+ `ClassName: "Codec"` when they're methods) |
 | Answer in any order | `Compare: "unordered"` (list of items) or `"unordered-nested"` (also each inner list, e.g. group anagrams, subsets) |
+| Description rules something out | `Forbid: []string{"Pow", "pow"}`: ast operator names (`Add`, `Sub`, `Div`, `FloorDiv`, `Pow`) or any name, attribute or imported module (`heapq`, `sorted`, `isqrt`). Add each banned shortcut to `judge/rules_test.go`. |
 | Many valid answers | `Validator`: trusted Python `def check(raw, args, result, expected):` returning a bool or `(bool, "reason")`. `raw` holds the original JSON inputs, `args` the converted arguments, `result` the JSON answer and `result_obj` the raw returned object. Copy problems must also check that no returned node is an input node. |
 
 ### Tests
@@ -156,6 +157,12 @@ it builds on.
   negatives, all-equal values, and minimum/maximum constraint values when
   small enough.
 - Add a test that catches each mistake listed in `CommonMistakes`.
+- When an alternative is slower by a factor of n or more (O(n^2) against
+  O(n), exponential against polynomial), add a hidden stress case with
+  `Timeout: 5000` sized inside the constraints so the alternative runs out of
+  time and the solution finishes in well under a second, and mark the
+  alternative `TooSlow: true`. `TestReferenceSolutions` checks that it passes
+  every untimed case and is stopped by a timed one.
 - Answers must vary: if every case expects `true`, then `return True` passes.
 - Inputs are `map[string]interface{}` keyed by parameter name.
 - Expected values are verified by running both the solution and the

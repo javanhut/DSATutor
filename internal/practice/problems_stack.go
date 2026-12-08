@@ -1,5 +1,10 @@
 package practice
 
+import (
+	"math/rand"
+	"sort"
+)
+
 // StackProblems contains all stack category problems, in ladder order:
 // plain stack matching, matching where unmatched items stay (removing "AB"
 // and "CD"), a stack that carries extra state, a stack as an evaluator, then
@@ -526,6 +531,7 @@ Return a list answer of the same length, where answer[i] is the number of days f
 			{Input: map[string]interface{}{"temperatures": []int{70, 70, 70}}, Expected: []int{0, 0, 0}, Hidden: true, Note: "equal temperatures are not warmer: pop only on strictly greater"},
 			{Input: map[string]interface{}{"temperatures": []int{70, 60, 70, 80}}, Expected: []int{3, 1, 1, 0}, Hidden: true, Note: "an equal day must not resolve day 0; only 80 does"},
 			{Input: map[string]interface{}{"temperatures": []int{30, 100, 30, 100}}, Expected: []int{1, 0, 1, 0}, Hidden: true, Note: "maximum and minimum temperatures alternating"},
+			{Input: map[string]interface{}{"temperatures": stkTemps(100000)}, Expected: stkTempsExpected(stkTemps(100000)), Hidden: true, Timeout: 5000, Note: "100000 days, the first 99000 cooling slowly: scanning forward from each day walks about 5 billion steps and runs out of time; the monotonic stack is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(n)",
@@ -570,7 +576,8 @@ Return a list answer of the same length, where answer[i] is the number of days f
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Brute force: scan forward from each day",
+					Name:    "Brute force: scan forward from each day",
+					TooSlow: true,
 					Code: `def dailyTemperatures(temperatures):
     n = len(temperatures)
     answer = []
@@ -629,6 +636,7 @@ Return how many fleets arrive at the destination.`,
 			{Input: map[string]interface{}{"target": 12, "position": []int{7, 1}, "speed": []int{2, 4}}, Expected: 2, Hidden: true, Note: "times 2.5 and 2.75 differ by less than 1: integer division would wrongly merge them"},
 			{Input: map[string]interface{}{"target": 10, "position": []int{0, 4, 2}, "speed": []int{1, 1, 1}}, Expected: 3, Hidden: true, Note: "equal speeds never catch up: every car is its own fleet"},
 			{Input: map[string]interface{}{"target": 20, "position": []int{6, 2, 17}, "speed": []int{3, 9, 2}}, Expected: 2, Hidden: true, Note: "the back car catches the middle car, not the front one"},
+			{Input: map[string]interface{}{"target": 1000000, "position": stkFleetPositions(100000), "speed": stkFleetSpeeds(100000)}, Expected: stkFleetExpected(1000000, stkFleetPositions(100000), stkFleetSpeeds(100000)), Hidden: true, Timeout: 5000, Note: "100000 cars, half of them leading their own fleet: comparing each car with every other car is about 10 billion checks and runs out of time; sorting by position is O(n log n)"},
 		},
 		TimeComplexity:  "O(n log n)",
 		SpaceComplexity: "O(n)",
@@ -688,7 +696,8 @@ Return how many fleets arrive at the destination.`,
 					Explanation:     "The classic monotonic-stack shape: process cars from the back, and a new car (which is ahead of everything on the stack) pops every fleet behind it that would arrive no later, because those fleets get stuck behind it. Each car is pushed and popped at most once.",
 				},
 				{
-					Name: "Brute force: compare with every car ahead",
+					Name:    "Brute force: compare with every car ahead",
+					TooSlow: true,
 					Code: `def carFleet(target, position, speed):
     n = len(position)
     fleets = 0
@@ -747,6 +756,7 @@ Return a list answer of length n, where answer[i] is the number of people to the
 			{Input: map[string]interface{}{"heights": []int{3, 1, 2}}, Expected: []int{2, 1, 0}, Hidden: true, Note: "the taller person at the front sees past a shorter one to a taller one behind it"},
 			{Input: map[string]interface{}{"heights": []int{10, 6, 8, 5, 11, 9, 1}}, Expected: []int{3, 1, 2, 1, 1, 1, 0}, Hidden: true, Note: "counting every shorter person to the right is wrong: 5 is shorter than 10 but hidden behind 8"},
 			{Input: map[string]interface{}{"heights": []int{2, 5, 1, 4, 3, 6}}, Expected: []int{1, 3, 1, 2, 1, 0}, Hidden: true, Note: "mixed heights: person 1 (5) sees 1, 4 and 6 but not 3"},
+			{Input: map[string]interface{}{"heights": stkQueue(100000)}, Expected: stkQueueExpected(stkQueue(100000)), Hidden: true, Timeout: 5000, Note: "100000 people, the first 50000 getting shorter: nobody behind them is taller, so walking right from each person takes about 4 billion steps and runs out of time; the monotonic stack is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(n)",
@@ -800,7 +810,8 @@ Return a list answer of length n, where answer[i] is the number of people to the
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Brute force: walk right from each person",
+					Name:    "Brute force: walk right from each person",
+					TooSlow: true,
 					Code: `def canSeePersonsCount(heights):
     n = len(heights)
     answer = []
@@ -876,6 +887,7 @@ Find the largest area of a rectangle that fits entirely inside the histogram. Th
 			{Input: map[string]interface{}{"heights": []int{3, 3, 3, 3}}, Expected: 12, Hidden: true, Note: "all equal: the whole histogram is the answer"},
 			{Input: map[string]interface{}{"heights": []int{2, 1, 2}}, Expected: 3, Hidden: true, Note: "the short middle bar spans the full width"},
 			{Input: map[string]interface{}{"heights": []int{6, 2, 5, 4, 5, 1, 6}}, Expected: 12, Hidden: true, Note: "the answer (height 4, width 3) is bounded by lower bars on both sides"},
+			{Input: map[string]interface{}{"heights": stkBars(100000)}, Expected: stkBarsExpected(stkBars(100000)), Hidden: true, Timeout: 5000, Note: "100000 bars: trying every left edge with a running minimum is about 5 billion steps and runs out of time; the monotonic stack is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(n)",
@@ -926,7 +938,8 @@ Find the largest area of a rectangle that fits entirely inside the histogram. Th
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Brute force: every left edge with a running minimum",
+					Name:    "Brute force: every left edge with a running minimum",
+					TooSlow: true,
 					Code: `def largestRectangleArea(heights):
     best = 0
     n = len(heights)
@@ -1089,4 +1102,164 @@ def generateParenthesis(n):
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, StackProblems...)
+}
+
+// stkTemps is the time-limit input for Daily Temperatures: all but the last
+// 1000 days cool from 100 to 31 in small steps (so each waits until the last
+// 1000 for a warmer day, or never gets one), then those are pseudo-random.
+func stkTemps(n int) []int {
+	rng := rand.New(rand.NewSource(21))
+	cooling := n - 1000
+	temps := make([]int, n)
+	for i := range temps {
+		if i < cooling {
+			temps[i] = 100 - i*70/cooling
+		} else {
+			temps[i] = 30 + rng.Intn(71)
+		}
+	}
+	return temps
+}
+
+// stkTempsExpected walks right to left remembering, for each temperature
+// 30..100, the nearest later day that had it; a day's wait is the nearest of
+// the warmer ones.
+func stkTempsExpected(temps []int) []int {
+	var next [101]int
+	for t := range next {
+		next[t] = -1
+	}
+	answer := make([]int, len(temps))
+	for i := len(temps) - 1; i >= 0; i-- {
+		for t := temps[i] + 1; t <= 100; t++ {
+			if next[t] != -1 && (answer[i] == 0 || next[t]-i < answer[i]) {
+				answer[i] = next[t] - i
+			}
+		}
+		next[temps[i]] = i
+	}
+	return answer
+}
+
+// stkFleetPositions places car k at 5 * (its rank from the back), shuffled;
+// stkFleetSpeeds gives the even ranks speed 1 (each leads its own fleet) and
+// the odd ranks speed 10^6 (each catches the car just ahead).
+func stkFleetPositions(n int) []int {
+	rng := rand.New(rand.NewSource(22))
+	positions := make([]int, n)
+	for i, k := range rng.Perm(n) {
+		positions[i] = 5 * k
+	}
+	return positions
+}
+
+func stkFleetSpeeds(n int) []int {
+	positions := stkFleetPositions(n)
+	speeds := make([]int, n)
+	for i, p := range positions {
+		speeds[i] = 1
+		if (p/5)%2 == 1 {
+			speeds[i] = 1000000
+		}
+	}
+	return speeds
+}
+
+// stkFleetExpected goes from the front car back; a car starts a new fleet
+// when it arrives strictly later than the slowest fleet ahead. Times are
+// compared as fractions (target - pos) / speed by cross-multiplying.
+func stkFleetExpected(target int, positions, speeds []int) int {
+	order := make([]int, len(positions))
+	for i := range order {
+		order[i] = i
+	}
+	sort.Slice(order, func(a, b int) bool { return positions[order[a]] > positions[order[b]] })
+	fleets, slowest := 0, -1
+	for _, i := range order {
+		if slowest == -1 || (target-positions[i])*speeds[slowest] > (target-positions[slowest])*speeds[i] {
+			fleets++
+			slowest = i
+		}
+	}
+	return fleets
+}
+
+// stkQueue is 50000 people getting shorter (100000 down to 50001), then a
+// fixed shuffle of 1..n-50000 behind them.
+func stkQueue(n int) []int {
+	rng := rand.New(rand.NewSource(23))
+	front := n / 2
+	heights := make([]int, 0, n)
+	for i := 0; i < front; i++ {
+		heights = append(heights, n-i)
+	}
+	for _, v := range rng.Perm(n - front) {
+		heights = append(heights, v+1)
+	}
+	return heights
+}
+
+// stkQueueExpected keeps a stack of people whose view is still open; a new
+// person is seen by everyone shorter that it pops and by the taller person
+// left on top.
+func stkQueueExpected(heights []int) []int {
+	answer := make([]int, len(heights))
+	var stack []int
+	for j, h := range heights {
+		for len(stack) > 0 && heights[stack[len(stack)-1]] < h {
+			answer[stack[len(stack)-1]]++
+			stack = stack[:len(stack)-1]
+		}
+		if len(stack) > 0 {
+			answer[stack[len(stack)-1]]++
+		}
+		stack = append(stack, j)
+	}
+	return answer
+}
+
+// stkBars is a fixed pseudo-random histogram with heights 0..10000.
+func stkBars(n int) []int {
+	rng := rand.New(rand.NewSource(24))
+	heights := make([]int, n)
+	for i := range heights {
+		heights[i] = rng.Intn(10001)
+	}
+	return heights
+}
+
+// stkBarsExpected: for each bar, the widest rectangle at its height reaches
+// to the nearest lower bar on each side.
+func stkBarsExpected(heights []int) int {
+	n := len(heights)
+	left, right := make([]int, n), make([]int, n)
+	var stack []int
+	for i := 0; i < n; i++ {
+		for len(stack) > 0 && heights[stack[len(stack)-1]] >= heights[i] {
+			stack = stack[:len(stack)-1]
+		}
+		left[i] = -1
+		if len(stack) > 0 {
+			left[i] = stack[len(stack)-1]
+		}
+		stack = append(stack, i)
+	}
+	stack = stack[:0]
+	for i := n - 1; i >= 0; i-- {
+		for len(stack) > 0 && heights[stack[len(stack)-1]] >= heights[i] {
+			stack = stack[:len(stack)-1]
+		}
+		right[i] = n
+		if len(stack) > 0 {
+			right[i] = stack[len(stack)-1]
+		}
+		stack = append(stack, i)
+	}
+	best := 0
+	for i, h := range heights {
+		if area := h * (right[i] - left[i] - 1); area > best {
+			best = area
+		}
+	}
+	return best
 }

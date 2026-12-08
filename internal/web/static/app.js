@@ -8233,6 +8233,7 @@ function renderHints() {
       revealBtn.disabled = false;
       revealBtn.onclick = () => {
         practiceState.hintsRevealed++;
+        if (practiceState.mode) practiceState.mode.hinted = true;
         updateProblemProgress(problem.id, { hintsUsed: Math.max(practiceState.hintsRevealed, practiceState.progress[problem.id]?.hintsUsed || 0) });
         renderHints();
       };
@@ -8430,6 +8431,9 @@ async function submitPracticeCode() {
     html += '</div></div>';
     if (!allPassed && result.results?.some(r => !r.passed && r.hidden && !r.error)) {
       html += `<p class="submit-hint">A hidden case failed. Read its note: which edge case does your code not handle yet?</p>`;
+    }
+    if (result.status === 'Time Limit Exceeded') {
+      html += `<p class="submit-hint">Right on the small cases, but out of time on a large one. Compare your approach with the time complexity this problem asks for, then read the timed case's note.</p>`;
     }
 
     const prev = practiceState.progress[problem.id] || {};
@@ -8952,6 +8956,8 @@ async function showSolution() {
     // Seeing the answer before solving means it should come back soon.
     scheduleReview(problem.id, 'again');
   }
+  // Solving after seeing the answer this visit rates it "again" (renderAfterSolve).
+  if (practiceState.mode) practiceState.mode.peeked = true;
 
   const lockedEl = el('solution-locked');
   const contentEl = el('solution-content');

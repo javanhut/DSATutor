@@ -653,24 +653,49 @@ function nextAfterDrill(problem) {
 // Spaced review
 // ---------------------------------------------------------------------------
 
-// scheduleReview sets the next review date from the learner's rating, a light
-// version of SM-2: "again" resets, the others grow the interval.
-// base is the interval before this solve, so re-rating doesn't compound.
+// Days between reviews. A problem climbs one step per successful review.
+const REVIEW_STEPS = [1, 3, 7, 14, 30, 60, 120];
+
+function startOfDay(t = Date.now()) {
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+// earnedInterval is the gap the learner really waited, in calendar days,
+// capped at the scheduled one: solving again early (cramming, or Review
+// early) does not count as remembering it for the full interval.
+function earnedInterval(review) {
+  if (!review?.interval) return 0;
+  const at = review.at ?? review.due - review.interval * DAY_MS;
+  return Math.max(0, Math.min(review.interval, Math.round((startOfDay() - startOfDay(at)) / DAY_MS)));
+}
+
+// scheduleReview moves a problem along REVIEW_STEPS: "again" restarts, "hard"
+// repeats the gap just survived, "good" takes the next, "easy" skips one.
+// The review falls due at the start of that day, so "1 day" means tomorrow.
+// base is the interval earned before this solve, so re-rating doesn't compound.
 function scheduleReview(problemId, rating, base) {
   const prog = practiceState.progress[problemId] || {};
-  const prev = base !== undefined ? base : (prog.review?.interval || 0);
-  let interval;
-  switch (rating) {
-    case 'again': interval = 1; break;
-    case 'hard': interval = Math.max(1, Math.round(prev * 1.2) || 1); break;
-    case 'easy': interval = prev ? Math.round(prev * 3.5) : 7; break;
-    default: interval = prev ? Math.round(prev * 2.5) : 3; // good
-  }
-  interval = Math.min(interval, 180);
+  const prev = base !== undefined ? base : earnedInterval(prog.review);
+  const passed = REVIEW_STEPS.filter(d => d <= prev).length;
+  const step = { again: 0, hard: passed - 1, easy: passed + 1 }[rating] ?? passed;
+  const interval = REVIEW_STEPS[Math.max(0, Math.min(step, REVIEW_STEPS.length - 1))];
   updateProblemProgress(problemId, {
-    review: { ...(prog.review || {}), interval, due: Date.now() + interval * DAY_MS, reps: (prog.review?.reps || 0) + (base !== undefined ? 0 : 1), lastRating: rating },
+    review: {
+      ...(prog.review || {}), interval, at: Date.now(), due: startOfDay() + interval * DAY_MS,
+      reps: (prog.review?.reps || 0) + (base !== undefined ? 0 : 1), lastRating: rating,
+    },
   });
   return interval;
+}
+
+// reviewQueue is every problem with a review date, soonest due first, so
+// Review can always start one: the most overdue, or else the next coming up.
+function reviewQueue() {
+  return practiceState.problems.concat(practiceState.drills || [])
+    .filter(p => practiceState.progress[p.id]?.review)
+    .sort((a, b) => practiceState.progress[a.id].review.due - practiceState.progress[b.id].review.due);
 }
 
 // Drills come back for review too, but never into mixed practice, which is
@@ -688,11 +713,14 @@ function renderReviewBar() {
   const bar = el('practice-learning-bar');
   if (!bar) return;
   const due = dueReviews();
+  const queue = reviewQueue();
   const unlocked = unlockedCategories();
   bar.innerHTML = `
     <div class="learning-bar-item">
-      <button id="start-review" class="btn-small ${due.length ? 'primary' : 'ghost'}" ${due.length ? '' : 'disabled'}>Review${due.length ? ` (${due.length} due)` : ''}</button>
-      <span class="learning-bar-hint">${due.length ? 'Solve these again from scratch. Spacing out practice makes it last.' : 'Solved problems come back here on a schedule.'}</span>
+      <button id="start-review" class="btn-small ${queue.length ? 'primary' : 'ghost'}" ${queue.length ? '' : 'disabled'}>${due.length ? `Review (${due.length} due)` : queue.length ? 'Review early' : 'Review'}</button>
+      <span class="learning-bar-hint">${due.length ? 'Solve these again from scratch. Spacing out practice makes it last.'
+        : queue.length ? 'Nothing is due. Review early to practise the one coming up next; it only earns the days you actually waited.'
+        : 'Solved problems come back here on a schedule.'}</span>
     </div>
     <div class="learning-bar-item">
       <button id="start-mixed" class="btn-small ${unlocked.length >= 2 ? 'primary' : 'ghost'}" ${unlocked.length ? '' : 'disabled'}>Mixed Practice</button>
@@ -703,8 +731,7 @@ function renderReviewBar() {
   `;
   const reviewBtn = el('start-review');
   if (reviewBtn) reviewBtn.onclick = () => {
-    const next = due.sort((a, b) => practiceState.progress[a.id].review.due - practiceState.progress[b.id].review.due)[0];
-    if (next) openProblem(next.id, { review: true });
+    if (queue.length) openProblem(queue[0].id, { review: true });
   };
   const mixedBtn = el('start-mixed');
   if (mixedBtn) mixedBtn.onclick = () => startMixed();
@@ -807,9 +834,10 @@ function renderAfterSolve(problem) {
   const target = el('after-solve');
   if (!target) return;
   const prior = practiceState.progress[problem.id]?.review;
-  const base = prior && !practiceState.mode?.reviewScheduled ? prior.interval : (practiceState.mode?.reviewBase || 0);
+  const base = prior && !practiceState.mode?.reviewScheduled ? earnedInterval(prior) : (practiceState.mode?.reviewBase || 0);
   const checks = problem.selfCheck || [];
   const afterDrill = problem.kind === 'drill' && !practiceState.mode?.review ? nextAfterDrill(problem) : null;
+  const nextReview = practiceState.mode?.review ? reviewQueue().find(p => p.id !== problem.id) : null;
   target.classList.remove('hidden');
   target.innerHTML = `
     <div class="after-solve-head">Accepted. Before moving on:</div>
@@ -835,6 +863,7 @@ function renderAfterSolve(problem) {
     </div>
     ${practiceState.mode?.mixed ? '<button id="mixed-next" class="btn-small primary">Next mixed problem</button>' : ''}
     ${afterDrill ? `<button id="drill-next" class="btn-small primary">${afterDrill.kind === 'drill' ? 'Next drill' : 'Drills done. Start the ladder'}: ${escapeHtml(afterDrill.title)}</button>` : ''}
+    ${nextReview ? `<button id="review-next" class="btn-small primary">Next review: ${escapeHtml(nextReview.title)}</button>` : ''}
   `;
   target.querySelectorAll('.self-check-show').forEach(btn => {
     btn.onclick = () => btn.nextElementSibling.classList.remove('hidden');
@@ -850,13 +879,16 @@ function renderAfterSolve(problem) {
   if (next) next.onclick = () => startMixed(problem.id);
   const drillNext = el('drill-next');
   if (drillNext) drillNext.onclick = () => openProblem(afterDrill.id);
+  const reviewNext = el('review-next');
+  if (reviewNext) reviewNext.onclick = () => openProblem(nextReview.id, { review: true });
   // Default schedule in case the learner skips the rating, once per visit.
   if (!practiceState.mode) practiceState.mode = {};
   if (!practiceState.mode.reviewScheduled) {
-    const viewed = practiceState.progress[problem.id]?.solutionViewed;
+    // Help used during this visit sets the default; an old peek doesn't.
+    const { peeked, hinted } = practiceState.mode;
     practiceState.mode.reviewBase = base;
     practiceState.mode.reviewScheduled = true;
-    scheduleReview(problem.id, viewed ? 'again' : 'good', base);
+    scheduleReview(problem.id, peeked ? 'again' : hinted ? 'hard' : 'good', base);
     updateProblemProgress(problem.id, { review: { ...practiceState.progress[problem.id].review, reps: (prior?.reps || 0) + 1 } });
   }
 }

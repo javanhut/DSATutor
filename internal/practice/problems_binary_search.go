@@ -1,5 +1,10 @@
 package practice
 
+import (
+	"math/rand"
+	"sort"
+)
+
 // BinarySearchProblems contains all binary-search category problems.
 //
 // Ladder (chapter 6): exact-value template on a plain array, the same template
@@ -292,6 +297,7 @@ Return the smallest integer speed k that lets her finish all the piles within h 
 			{Input: map[string]interface{}{"piles": []int{5, 5, 5, 5}, "h": 4}, Expected: 5, Hidden: true, Note: "all piles equal, no spare hours"},
 			{Input: map[string]interface{}{"piles": []int{5, 5, 5, 5}, "h": 8}, Expected: 3, Hidden: true, Note: "ceil matters: at speed 2 each pile of 5 takes 3 hours, not 2.5 (catches floor division)"},
 			{Input: map[string]interface{}{"piles": []int{2, 2}, "h": 3}, Expected: 2, Hidden: true, Note: "speed 1 needs 4 hours, speed 2 needs 2: the answer is the first feasible speed"},
+			{Input: map[string]interface{}{"piles": bslKokoPiles(10000), "h": 10010}, Expected: 500000000, Hidden: true, Timeout: 5000, Note: "10000 piles, ten of 10^9 bananas and the rest 1, h = 10010: the small piles use 9990 hours, so each big pile gets 2 and the answer is 5 * 10^8. Counting up from sum(piles) / h (about 10^6) tries hundreds of millions of speeds at 10000 piles each and runs out of time; binary search on the speed needs about 30 passes"},
 		},
 		TimeComplexity:  "O(n log m), where m = max(piles)",
 		SpaceComplexity: "O(1)",
@@ -347,7 +353,8 @@ Return the smallest integer speed k that lets her finish all the piles within h 
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Linear search upward from a lower bound",
+					Name:    "Linear search upward from a lower bound",
+					TooSlow: true,
 					Code: `def minEatingSpeed(piles, h):
     total = sum(piles)
     speed = max(1, -(-total // h))
@@ -835,6 +842,7 @@ The list can hold up to 10^5 envelopes, so comparing every pair is too slow; aim
 			{Input: map[string]interface{}{"envelopes": [][]int{{5, 5}, {4, 4}, {3, 3}, {2, 2}, {1, 1}}}, Hidden: true, Expected: 5, Note: "input given largest first, every envelope nests (catches forgetting to sort)"},
 			{Input: map[string]interface{}{"envelopes": [][]int{{1, 5}, {2, 6}, {3, 1}, {4, 2}, {5, 3}, {6, 4}}}, Hidden: true, Expected: 4, Note: "an early short chain is overtaken by a longer one: replacing a tail must not shorten the answer"},
 			{Input: map[string]interface{}{"envelopes": [][]int{{2, 100}, {3, 200}, {4, 300}, {5, 500}, {5, 400}, {5, 250}, {6, 370}, {6, 360}, {7, 380}}}, Hidden: true, Expected: 5, Note: "several groups of equal widths mixed into one longer chain"},
+			{Input: map[string]interface{}{"envelopes": bslEnvelopes(bslEnvelopeCount)}, Expected: bslEnvelopesExpected(bslEnvelopes(bslEnvelopeCount)), Hidden: true, Timeout: 5000, Note: "70000 random envelopes: the quadratic LIS compares about 2.5 billion pairs and runs out of time; sorting plus the binary-searched tails list is O(n log n)"},
 		},
 		TimeComplexity:  "O(n log n)",
 		SpaceComplexity: "O(n)",
@@ -897,7 +905,8 @@ The list can hold up to 10^5 envelopes, so comparing every pair is too slow; aim
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Sort and quadratic LIS (brute force)",
+					Name:    "Sort and quadratic LIS (brute force)",
+					TooSlow: true,
 					Code: `def maxEnvelopes(envelopes):
     envelopes = sorted(envelopes)
     best = [1] * len(envelopes)
@@ -971,6 +980,7 @@ s can be up to 3 * 10^4 characters long, so checking every pair of substrings is
 			{Input: map[string]interface{}{"s": "mississippi"}, Expected: "issi", Hidden: true, Note: "several duplicate lengths; the search must keep going after finding 'ss' and 'iss'"},
 			{Input: map[string]interface{}{"s": "abxcdyabzcd"}, Expected: "ab", Hidden: true, Note: "tie: 'ab' and 'cd' both repeat with length 2, and either is accepted"},
 			{Input: map[string]interface{}{"s": "abacabadabacaba"}, Expected: "abacaba", Hidden: true, Note: "a duplicate at both ends of the string (catches an off-by-one that skips the last window)"},
+			{Input: map[string]interface{}{"s": bslLetters(bslLetterCount)}, Expected: bslLongestRepeat(bslLetters(bslLetterCount)), Hidden: true, Timeout: 5000, Note: "20000 random letters, whose longest repeat is only a few letters long: trying every length from the longest down builds and hashes about 10^12 characters of slices and runs out of time; binary search on the length with a rolling hash does about 15 linear passes"},
 		},
 		TimeComplexity:  "O(n log n) expected",
 		SpaceComplexity: "O(n)",
@@ -1081,7 +1091,8 @@ s can be up to 3 * 10^4 characters long, so checking every pair of substrings is
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Every length, longest first, with a set (brute force)",
+					Name:    "Every length, longest first, with a set (brute force)",
+					TooSlow: true,
 					Code: `def longestDupSubstring(s):
     for length in range(len(s) - 1, 0, -1):
         seen = set()
@@ -1290,4 +1301,86 @@ Your algorithm must run in O(log(m + n)) time, so merging the arrays is not allo
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, BinarySearchProblems...)
+}
+
+// bslKokoPiles is n piles of 1 banana with a pile of 10^9 at every 1000th
+// place (ten of them for n = 10000).
+func bslKokoPiles(n int) []int {
+	piles := make([]int, n)
+	for i := range piles {
+		piles[i] = 1
+		if i%1000 == 0 {
+			piles[i] = 1000000000
+		}
+	}
+	return piles
+}
+
+const bslEnvelopeCount = 70000
+
+// bslEnvelopes is a fixed pseudo-random list of envelopes with sides 1..10^5.
+func bslEnvelopes(n int) [][]int {
+	rng := rand.New(rand.NewSource(31))
+	envelopes := make([][]int, n)
+	for i := range envelopes {
+		envelopes[i] = []int{rng.Intn(100000) + 1, rng.Intn(100000) + 1}
+	}
+	return envelopes
+}
+
+// bslEnvelopesExpected sorts by width, taller first within a width, and
+// takes the longest strictly increasing run of heights with the tails list.
+func bslEnvelopesExpected(envelopes [][]int) int {
+	sorted := append([][]int(nil), envelopes...)
+	sort.Slice(sorted, func(a, b int) bool {
+		if sorted[a][0] != sorted[b][0] {
+			return sorted[a][0] < sorted[b][0]
+		}
+		return sorted[a][1] > sorted[b][1]
+	})
+	var tails []int
+	for _, e := range sorted {
+		i := sort.SearchInts(tails, e[1])
+		if i == len(tails) {
+			tails = append(tails, e[1])
+		} else {
+			tails[i] = e[1]
+		}
+	}
+	return len(tails)
+}
+
+const bslLetterCount = 20000
+
+// bslLetters is a fixed pseudo-random string of lowercase letters.
+func bslLetters(n int) string {
+	rng := rand.New(rand.NewSource(32))
+	b := make([]byte, n)
+	for i := range b {
+		b[i] = byte('a' + rng.Intn(26))
+	}
+	return string(b)
+}
+
+// bslLongestRepeat sorts the suffixes; the longest repeated substring is the
+// longest common prefix of two neighbours in that order. Random letters keep
+// the comparisons short.
+func bslLongestRepeat(s string) string {
+	order := make([]int, len(s))
+	for i := range order {
+		order[i] = i
+	}
+	sort.Slice(order, func(a, b int) bool { return s[order[a]:] < s[order[b]:] })
+	best := ""
+	for k := 1; k < len(order); k++ {
+		a, b := s[order[k-1]:], s[order[k]:]
+		n := 0
+		for n < len(a) && n < len(b) && a[n] == b[n] {
+			n++
+		}
+		if n > len(best) {
+			best = a[:n]
+		}
+	}
+	return best
 }

@@ -578,6 +578,7 @@ If several itineraries are possible, return the one that is smallest in lexical 
 			{Input: map[string]interface{}{"tickets": [][]string{{"JFK", "SFO"}}}, Expected: []string{"JFK", "SFO"}, Hidden: true, Note: "a single ticket"},
 			{Input: map[string]interface{}{"tickets": [][]string{{"JFK", "AAA"}, {"AAA", "JFK"}, {"JFK", "AAA"}}}, Expected: []string{"JFK", "AAA", "JFK", "AAA"}, Hidden: true, Note: "the same ticket twice: use each copy once"},
 			{Input: map[string]interface{}{"tickets": [][]string{{"EZE", "AXA"}, {"TIA", "ANU"}, {"ANU", "JFK"}, {"JFK", "ANU"}, {"ANU", "EZE"}, {"TIA", "ANU"}, {"AXA", "TIA"}, {"TIA", "JFK"}, {"ANU", "TIA"}, {"JFK", "TIA"}}}, Expected: []string{"JFK", "ANU", "EZE", "AXA", "TIA", "ANU", "JFK", "TIA", "ANU", "TIA", "JFK"}, Hidden: true, Note: "ten tickets with several loops"},
+			{Input: map[string]interface{}{"tickets": aglItineraryTickets(12)}, Expected: aglItineraryExpected(12), Hidden: true, Timeout: 5000, Note: "28 tickets: JFK -> AAA is the smaller first step but a dead end, because JFK -> ZZZ -> JFK must be flown first. Backtracking only finds out after trying the 12 loops AAA -> Bxx -> AAA in every order (12! = 479 million) and runs out of time; Hierholzer's walk is O(E log E)"},
 		},
 		TimeComplexity:  "O(E log E)",
 		SpaceComplexity: "O(E)",
@@ -662,6 +663,7 @@ def findItinerary(tickets):
 					TimeComplexity:  "Exponential in the worst case",
 					SpaceComplexity: "O(E)",
 					Explanation:     "The Chapter 12 template: choose an unused ticket from the current airport (in sorted order), recurse, and un-choose on failure. The first route that uses every ticket is the lexically smallest. Easy to trust, and fine for small inputs, but it can redo a lot of work after late dead ends.",
+					TooSlow:         true,
 				},
 				{
 					Name: "Hierholzer with an explicit stack",
@@ -725,6 +727,7 @@ Return a string containing **every distinct letter that appears in words**, each
 			{Input: map[string]interface{}{"words": []string{"ab", "adc"}}, Expected: "abcd", Hidden: true, Note: "only b < d is known; a and c can go anywhere"},
 			{Input: map[string]interface{}{"words": []string{"ab", "abc"}}, Expected: "abc", Hidden: true, Note: "a prefix before the longer word is fine and gives no rule"},
 			{Input: map[string]interface{}{"words": []string{"ac", "ab", "zc", "zb"}}, Expected: "aczb", Hidden: true, Note: "two independent rules: c < b and a < z"},
+			{Input: map[string]interface{}{"words": aglReverseAlphabet()}, Expected: "zyxwvutsrqponmlkjihgfedcba", Hidden: true, Timeout: 5000, Note: "26 one-letter words, z first and a last: the only valid order is the alphabet reversed, which is the very last of the 26! orderings, so trying them one by one runs out of time; the topological sort is O(C)"},
 		},
 		TimeComplexity:  "O(C)",
 		SpaceComplexity: "O(1)",
@@ -870,6 +873,7 @@ def alienOrder(words):
 					TimeComplexity:  "O(L! * C) for L distinct letters",
 					SpaceComplexity: "O(C)",
 					Explanation:     "The definition as code: for each permutation of the letters, map each word to its list of ranks and check that the lists are in non-decreasing order (Python compares lists lexicographically, including the prefix rule). Only usable for a handful of letters, but it shares no logic with the graph solution, so it is a strong check.",
+					TooSlow:         true,
 				},
 			},
 		},
@@ -882,4 +886,37 @@ def alienOrder(words):
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, AdvancedGraphsProblems...)
+}
+
+// aglItineraryTickets builds an itinerary where the smaller first move is a
+// dead end found only at the very end: JFK -> AAA (smaller) and JFK -> ZZZ ->
+// JFK, then from AAA the loops AAA -> Bxx -> AAA, then AAA -> YYY to finish.
+// Taking AAA first strands the ZZZ round trip, but backtracking learns that
+// only after trying every order of the loops.
+func aglItineraryTickets(loops int) [][]string {
+	tickets := [][]string{{"JFK", "AAA"}, {"JFK", "ZZZ"}, {"ZZZ", "JFK"}, {"AAA", "YYY"}}
+	for i := 0; i < loops; i++ {
+		b := "BA" + string(rune('A'+i))
+		tickets = append(tickets, []string{"AAA", b}, []string{b, "AAA"})
+	}
+	return tickets
+}
+
+// aglItineraryExpected is the smallest valid route for aglItineraryTickets:
+// the ZZZ round trip, then the loops in order, then YYY.
+func aglItineraryExpected(loops int) []string {
+	route := []string{"JFK", "ZZZ", "JFK", "AAA"}
+	for i := 0; i < loops; i++ {
+		route = append(route, "BA"+string(rune('A'+i)), "AAA")
+	}
+	return append(route, "YYY")
+}
+
+// aglReverseAlphabet is the 26 one-letter words from z down to a.
+func aglReverseAlphabet() []string {
+	words := make([]string, 26)
+	for i := range words {
+		words[i] = string(rune('z' - i))
+	}
+	return words
 }

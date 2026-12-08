@@ -87,6 +87,7 @@ type HarnessSpec struct {
 	InPlace    string                 `json:"inPlace,omitempty"`    // parameter whose final value is the answer
 	Prelude    string                 `json:"prelude,omitempty"`    // trusted definitions run before user code
 	Validator  string                 `json:"validator,omitempty"`  // trusted check(raw, args, result, expected)
+	Forbid     []string               `json:"forbid,omitempty"`     // ast operators, names or modules the code must not use
 	Expected   interface{}            `json:"expected,omitempty"`
 }
 
@@ -106,6 +107,7 @@ type ExecuteResponse struct {
 	HasResult bool        `json:"hasResult,omitempty"`
 	Result    interface{} `json:"result,omitempty"` // harness return value as JSON
 	Verdict   *Verdict    `json:"verdict,omitempty"`
+	TimedOut  bool        `json:"timedOut,omitempty"` // killed for running past the time limit
 }
 
 // Step represents a single execution step captured by the tracer.
@@ -246,10 +248,11 @@ func Execute(req ExecuteRequest) (*ExecuteResponse, error) {
 	if err != nil {
 		if ctx.Err() == context.DeadlineExceeded {
 			return &ExecuteResponse{
-				Success: false,
-				Steps:   []Step{},
-				Output:  "",
-				Error:   fmt.Sprintf("Execution timed out after %d ms", timeout),
+				Success:  false,
+				Steps:    []Step{},
+				Output:   "",
+				Error:    fmt.Sprintf("Execution timed out after %d ms", timeout),
+				TimedOut: true,
 			}, nil
 		}
 

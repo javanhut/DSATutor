@@ -24,9 +24,15 @@ in [pedagogy.md](pedagogy.md).
     code, and self-check questions.
 - **After solving**: self-explanation questions and a difficulty rating that
   schedules the problem for spaced review.
-- **Review**: a solved problem comes back after 3 days, and each interval
-  then grows about 2.5×. A Hard rating grows it 1.2× and an Easy rating 3.5×.
-  Viewing the solution before solving brings a problem back the next day.
+- **Review**: a solved problem comes back on a fixed ladder of 1, 3, 7, 14,
+  30, 60 and 120 days, due from the start of that day. Good moves it up one
+  step, Easy two, Hard repeats the gap just survived, and Again (or viewing
+  the solution before solving) restarts at 1 day. Without a rating, a solve
+  counts as Good, as Hard if a hint was opened during the visit, and as Again
+  if the solution was. A step is earned only by the days actually waited, so
+  solving the same problem twice in one evening doesn't push it out. When
+  nothing is due, **Review early** opens the problem due soonest, and after
+  each review a **Next review** button continues the queue.
 - **Mixed Practice**: picks problems from every category the learner has
   started and hides the category. The learner names the pattern before
   coding.
@@ -358,6 +364,14 @@ internal/web/           practice_handlers.go (API); static/app.js and static/lea
    default, `unordered`, or `unordered-nested`, with numbers matching within
    1e-5. When the problem has a `Validator`, the validator's verdict is used
    instead.
+
+A case with a `Timeout` (milliseconds) is a stress case: a large hidden input
+that the intended complexity finishes quickly and a brute force can't. Code
+stopped by the limit fails the case, and Submit reports **Time Limit
+Exceeded**, which outranks Runtime Error and Wrong Answer. A problem whose
+description rules something out (`**`, division, `heapq`) lists it in
+`Harness.Forbid`; Python code that uses it is rejected before it runs with a
+`RuleError` naming the line. Oxigen code is not checked against `Forbid`.
 
 Submit runs without tracing, which keeps it fast. Run and the solution
 visualizer trace the first 1000 steps; the code still finishes, and its

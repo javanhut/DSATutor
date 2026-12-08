@@ -440,7 +440,7 @@ Here the thing you search is not an array. It is the set of possible *answers*, 
 		StarterCode: `def mySqrt(x):
     # Write your solution here
     pass`,
-		Harness: Harness{},
+		Harness: Harness{Forbid: []string{"sqrt", "isqrt", "Pow", "pow"}},
 		Hints: []Hint{
 			{Level: 1, Type: "nudge", Content: "Consider the numbers 0, 1, 2, 3, ... and ask of each: is mid * mid larger than x? What does that sequence of answers look like?"},
 			{Level: 2, Type: "insight", Content: "It looks like 'no, no, ..., no, yes, yes, ...': once a number's square is above x, every bigger number's square is too. The integer square root is the last 'no', which is one before the first 'yes'. Find the first yes with the boundary template from Chapter 6, searching the range [0, x + 1) (x + 1 is a safe 'yes'), and return lo - 1.", ChapterRef: 6},

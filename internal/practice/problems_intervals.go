@@ -1,5 +1,10 @@
 package practice
 
+import (
+	"math/rand"
+	"sort"
+)
+
 // IntervalsProblems contains all intervals category problems, in ladder order.
 //
 // Subgoal labels shared with chapter 18: "Sort the intervals",
@@ -20,7 +25,7 @@ var IntervalsProblems = []*Problem{
 
 Return true if one person could attend every meeting (no two meetings overlap), and false otherwise. An empty list returns true.`,
 		Constraints: []string{
-			"0 <= intervals.length <= 10^4",
+			"0 <= intervals.length <= 10^5",
 			"intervals[i].length == 2",
 			"0 <= start < end <= 10^6",
 		},
@@ -37,6 +42,7 @@ Return true if one person could attend every meeting (no two meetings overlap), 
 			{Input: map[string]interface{}{"intervals": [][]int{{5, 10}, {1, 6}}}, Expected: false, Hidden: true, Note: "clash only visible after sorting"},
 			{Input: map[string]interface{}{"intervals": [][]int{{1, 10}, {11, 12}, {3, 4}}}, Expected: false, Hidden: true, Note: "a meeting nested inside another"},
 			{Input: map[string]interface{}{"intervals": [][]int{{6, 8}, {1, 3}, {3, 6}}}, Expected: true, Hidden: true, Note: "a chain of touching meetings"},
+			{Input: map[string]interface{}{"intervals": itvOneClash(100000)}, Expected: false, Hidden: true, Timeout: 5000, Note: "100000 meetings, the largest input, where only the last two clash: checking every pair is about 5 * 10^9 checks and runs out of time; after sorting, one pass over neighbours is O(n log n)"},
 		},
 		TimeComplexity:  "O(n log n)",
 		SpaceComplexity: "O(n)",
@@ -55,7 +61,7 @@ Return true if one person could attend every meeting (no two meetings overlap), 
             return False  # starts before the previous meeting ends
     return True`,
 			Explanation: "The first rung of the intervals ladder: sort by start, then compare neighbours. It uses the two tools every later problem needs, the overlap test and sorting by start, with nothing else on top.",
-			BruteForce:  "Compare every pair with the overlap test a.start < b.end and b.start < a.end: n(n-1)/2 checks, about 5 * 10^7 for n = 10^4. The waste: most pairs are far apart in time, and after sorting only neighbours can be the first clash.",
+			BruteForce:  "Compare every pair with the overlap test a.start < b.end and b.start < a.end: n(n-1)/2 checks, about 5 * 10^9 for n = 10^5. The waste: most pairs are far apart in time, and after sorting only neighbours can be the first clash.",
 			KeyInsight:  "Sorted by start, a meeting that clashes with any later meeting also clashes with the next one, so n - 1 neighbour checks replace all pairs.",
 			WhyItWorks: `Sort by start. Suppose meetings i < j clash, so meetings[j].start < meetings[i].end. If no neighbouring pair between them clashes, then every meeting in between ends no later than the next one starts, so meetings[i].end <= meetings[i+1].start <= ... <= meetings[j].start, which contradicts the clash. So some neighbouring pair clashes, and checking neighbours finds it.
 For sorted neighbours the general overlap test a.start < b.end and b.start < a.end simplifies: b.start >= a.start already, and b.start < b.end always, so only b.start < a.end remains. It's strict because a meeting ending at 5 and one starting at 5 don't share any moment.`,
@@ -72,7 +78,8 @@ For sorted neighbours the general overlap test a.start < b.end and b.start < a.e
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Check every pair (brute force)",
+					Name:    "Check every pair (brute force)",
+					TooSlow: true,
 					Code: `def canAttendMeetings(intervals):
     for i in range(len(intervals)):
         for j in range(i + 1, len(intervals)):
@@ -124,6 +131,7 @@ Merge every group of overlapping intervals into one interval that covers exactly
 			{Input: map[string]interface{}{"intervals": [][]int{{1, 2}, {3, 4}}}, Expected: [][]int{{1, 2}, {3, 4}}, Hidden: true, Note: "a gap of one: nothing merges"},
 			{Input: map[string]interface{}{"intervals": [][]int{{2, 2}, {2, 2}}}, Expected: [][]int{{2, 2}}, Hidden: true, Note: "duplicate single-point intervals"},
 			{Input: map[string]interface{}{"intervals": [][]int{{5, 6}, {1, 2}, {2, 3}, {7, 8}, {3, 4}}}, Expected: [][]int{{1, 4}, {5, 6}, {7, 8}}, Hidden: true, Note: "a chain of touching intervals"},
+			{Input: map[string]interface{}{"intervals": itvMergeStress(1500)}, Expected: itvMergeStressExpected(1500), Hidden: true, Timeout: 5000, Note: "1500 separate intervals followed by 1500 that all overlap: merging one pair at a time rescans the 1500 separate ones before every merge, about 5 * 10^9 checks, and runs out of time; sorting once and merging in one pass is O(n log n)"},
 		},
 		TimeComplexity:  "O(n log n)",
 		SpaceComplexity: "O(n)",
@@ -165,7 +173,8 @@ The end must be max(block end, e), not e: in [[1,4],[2,3]] the second interval i
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Merge any overlapping pair until none is left (brute force)",
+					Name:    "Merge any overlapping pair until none is left (brute force)",
+					TooSlow: true,
 					Code: `def merge(intervals):
     blocks = [list(interval) for interval in intervals]
     changed = True
@@ -330,6 +339,7 @@ Return the minimum number of intervals you must remove so that the remaining int
 			{Input: map[string]interface{}{"intervals": [][]int{{-5, -3}, {-4, -1}}}, Expected: 1, Hidden: true, Note: "negative coordinates that overlap"},
 			{Input: map[string]interface{}{"intervals": [][]int{{1, 5}, {2, 3}, {3, 4}, {4, 6}}}, Expected: 1, Hidden: true, Note: "short intervals inside a long one"},
 			{Input: map[string]interface{}{"intervals": [][]int{{0, 2}, {1, 3}, {2, 4}, {3, 5}, {4, 6}}}, Expected: 2, Hidden: true, Note: "staircase of overlaps"},
+			{Input: map[string]interface{}{"intervals": itvRandom(100000)}, Expected: itvMinRemovals(itvRandom(100000)), Hidden: true, Timeout: 5000, Note: "100000 intervals, the largest input: the longest-chain DP tries every earlier interval for each one, about 5 * 10^9 checks, and runs out of time; sorting by end and keeping greedily is O(n log n)"},
 		},
 		TimeComplexity:  "O(n log n)",
 		SpaceComplexity: "O(n)",
@@ -372,7 +382,8 @@ start >= current_end is not strict because touching intervals are allowed here.`
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Longest chain DP (O(n^2))",
+					Name:    "Longest chain DP (O(n^2))",
+					TooSlow: true,
 					Code: `def eraseOverlapIntervals(intervals):
     ordered = sorted(intervals)
     n = len(ordered)
@@ -413,7 +424,7 @@ start >= current_end is not strict because touching intervals are allowed here.`
 
 Return the minimum number of conference rooms needed to hold every meeting.`,
 		Constraints: []string{
-			"1 <= intervals.length <= 10^4",
+			"1 <= intervals.length <= 10^5",
 			"intervals[i].length == 2",
 			"0 <= start < end <= 10^6",
 		},
@@ -431,6 +442,7 @@ Return the minimum number of conference rooms needed to hold every meeting.`,
 			{Input: map[string]interface{}{"intervals": [][]int{{1, 2}, {1, 2}, {1, 2}, {1, 2}}}, Expected: 4, Hidden: true, Note: "identical meetings"},
 			{Input: map[string]interface{}{"intervals": [][]int{{2, 7}, {3, 4}, {5, 6}}}, Expected: 2, Hidden: true, Note: "a room is reused inside a long meeting"},
 			{Input: map[string]interface{}{"intervals": [][]int{{1, 4}, {2, 5}, {4, 6}, {5, 7}}}, Expected: 2, Hidden: true, Note: "rooms freed exactly when the next meetings start"},
+			{Input: map[string]interface{}{"intervals": itvSliding(100000, 313)}, Expected: 313, Hidden: true, Timeout: 5000, Note: "100000 meetings [i, i + 313) in shuffled order, the largest input: at most 313 run at once. Counting the running meetings at every start is 10^10 checks and runs out of time; a heap of end times is O(n log n)"},
 		},
 		TimeComplexity:  "O(n log n)",
 		SpaceComplexity: "O(n)",
@@ -452,7 +464,7 @@ def minMeetingRooms(intervals):
         heapq.heappush(end_times, end)
     return len(end_times)`,
 			Explanation: "The top rung: Meeting Rooms asked whether one room is enough; now we count rooms. It keeps the sort by start from the earlier rungs, but instead of one running end it tracks one end per room, in a min-heap (chapter 11), so the earliest-free room is always at the top.",
-			BruteForce:  "The answer is the largest number of meetings happening at the same moment, and that maximum is reached at some meeting's start. For each meeting, count how many meetings are running at its start: O(n^2), 10^8 checks for n = 10^4. The waste: each count rescans all meetings instead of updating a running count as time moves forward.",
+			BruteForce:  "The answer is the largest number of meetings happening at the same moment, and that maximum is reached at some meeting's start. For each meeting, count how many meetings are running at its start: O(n^2), 10^10 checks for n = 10^5. The waste: each count rescans all meetings instead of updating a running count as time moves forward.",
 			KeyInsight:  "When a meeting starts, only the room that frees up earliest is worth checking. A min-heap of end times gives you that room in O(log n).",
 			WhyItWorks: `The number of rooms the algorithm opens equals the largest number of meetings that overlap at one moment, and no schedule can do better than that.
 Lower bound: if k meetings are all running at time t, they need k different rooms.
@@ -492,7 +504,8 @@ We pop at most one room per meeting on purpose: the heap size is the number of r
 					Explanation:     "Treat starts and ends as separate events on a timeline. Walk the starts in order; ends[end_ptr] is the earliest end not yet used. If the start is before it, all rooms are busy, so open one; otherwise a room is free, so reuse it and move to the next end. start < ends[end_ptr] is strict for the same reason as the heap's <=: a meeting ending at 5 frees its room for one starting at 5. You don't need to know which meeting ended, only that one did.",
 				},
 				{
-					Name: "Count overlaps at each start (brute force)",
+					Name:    "Count overlaps at each start (brute force)",
+					TooSlow: true,
 					Code: `def minMeetingRooms(intervals):
     best = 0
     for meeting in intervals:
@@ -515,4 +528,75 @@ We pop at most one room per meeting on purpose: the heap size is the number of r
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, IntervalsProblems...)
+}
+
+// itvOneClash is n-1 disjoint meetings [10k, 10k+5] in shuffled order,
+// then a last meeting that overlaps only the one before it.
+func itvOneClash(n int) [][]int {
+	meetings := make([][]int, 0, n)
+	for _, k := range rand.New(rand.NewSource(1)).Perm(n - 1) {
+		meetings = append(meetings, []int{10 * k, 10*k + 5})
+	}
+	last := meetings[n-2][0]
+	return append(meetings, []int{last + 3, last + 8})
+}
+
+// itvMergeStress is k disjoint intervals [6i, 6i+2] (all below 9000), then
+// k intervals [9000 + j%500, 9500 + j%500], which all contain 9499..9500.
+func itvMergeStress(k int) [][]int {
+	intervals := make([][]int, 0, 2*k)
+	for i := 0; i < k; i++ {
+		intervals = append(intervals, []int{6 * i, 6*i + 2})
+	}
+	for j := 0; j < k; j++ {
+		intervals = append(intervals, []int{9000 + j%500, 9500 + j%500})
+	}
+	return intervals
+}
+
+// itvMergeStressExpected: the disjoint ones stay, the cluster becomes
+// [9000, 9999] (k >= 500, so every offset 0..499 appears).
+func itvMergeStressExpected(k int) [][]int {
+	merged := make([][]int, 0, k+1)
+	for i := 0; i < k; i++ {
+		merged = append(merged, []int{6 * i, 6*i + 2})
+	}
+	return append(merged, []int{9000, 9999})
+}
+
+// itvRandom is n intervals with starts in [-50000, 49999] and lengths 1..200,
+// clipped to end at most 50000.
+func itvRandom(n int) [][]int {
+	r := rand.New(rand.NewSource(2))
+	intervals := make([][]int, n)
+	for i := range intervals {
+		start := r.Intn(100000) - 50000
+		intervals[i] = []int{start, min(start+1+r.Intn(200), 50000)}
+	}
+	return intervals
+}
+
+// itvMinRemovals keeps intervals greedily by earliest end (the classic
+// activity-selection rule) and returns how many it had to drop.
+func itvMinRemovals(intervals [][]int) int {
+	byEnd := append([][]int(nil), intervals...)
+	sort.Slice(byEnd, func(a, b int) bool { return byEnd[a][1] < byEnd[b][1] })
+	kept, end := 0, -1<<62
+	for _, iv := range byEnd {
+		if iv[0] >= end {
+			kept++
+			end = iv[1]
+		}
+	}
+	return len(intervals) - kept
+}
+
+// itvSliding is the meetings [i, i+k) for i in 0..n-1, shuffled: at any
+// moment at most k of them are running (exactly k once i >= k - 1).
+func itvSliding(n, k int) [][]int {
+	meetings := make([][]int, n)
+	for idx, i := range rand.New(rand.NewSource(3)).Perm(n) {
+		meetings[idx] = []int{i, i + k}
+	}
+	return meetings
 }

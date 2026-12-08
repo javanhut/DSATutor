@@ -1,5 +1,7 @@
 package practice
 
+import "math/rand"
+
 // TwoPointersProblems is the two-pointers ladder (chapter 3): compare the two
 // ends -> use sorted order to decide which end to move -> fix one value and
 // run the pair search -> move the pointer that can't be part of a better
@@ -259,6 +261,7 @@ Return each distinct triplet once. Two triplets count as the same if they contai
 			{Input: map[string]interface{}{"nums": []int{-4, -2, -2, -2, 0, 1, 2, 2, 2, 3, 3, 4, 4, 6, 6}}, Expected: [][]int{{-4, -2, 6}, {-4, 0, 4}, {-4, 1, 3}, {-4, 2, 2}, {-2, -2, 4}, {-2, 0, 2}}, Hidden: true, Note: "many duplicates on both sides"},
 			{Input: map[string]interface{}{"nums": []int{1, 2, -2, -1}}, Expected: [][]int{}, Hidden: true, Note: "no zero-sum triplet among mixed signs"},
 			{Input: map[string]interface{}{"nums": []int{3, -2, -1, 0}}, Expected: [][]int{{-2, -1, 3}}, Hidden: true, Note: "unsorted input, exactly one triplet"},
+			{Input: map[string]interface{}{"nums": tpLadderOddsPlusTriplet(3000)}, Expected: [][]int{{-100000, 50000, 50000}}, Hidden: true, Timeout: 5000, Note: "3000 values: odd numbers between -19999 and 19999 (three odds never sum to 0, and no two sum to 100000 or -50000) plus -100000, 50000, 50000, the only triplet. Checking every triple is about 4.5 billion steps and runs out of time; sort plus two pointers is O(n^2)"},
 		},
 		TimeComplexity:  "O(n^2)",
 		SpaceComplexity: "O(1) extra (besides sorting and the output)",
@@ -343,6 +346,7 @@ Return each distinct triplet once. Two triplets count as the same if they contai
 					TimeComplexity:  "O(n^3)",
 					SpaceComplexity: "O(n^3) in the worst case for the set",
 					Explanation:     "Checks every triple and lets a set of sorted tuples remove duplicates. Easy to trust, far too slow for n = 3000.",
+					TooSlow:         true,
 				},
 				{
 					Name: "Fix one value, hash set for the pair",
@@ -401,6 +405,7 @@ Return the largest amount of water any container can hold. The container can't b
 			{Input: map[string]interface{}{"height": []int{0, 0, 0}}, Expected: 0, Hidden: true, Note: "all zero heights hold nothing"},
 			{Input: map[string]interface{}{"height": []int{2, 3, 10, 5, 7, 8, 9}}, Expected: 36, Hidden: true, Note: "tall lines in the middle"},
 			{Input: map[string]interface{}{"height": []int{1, 3, 2, 5, 25, 24, 5}}, Expected: 24, Hidden: true, Note: "two tall neighbours beat wide short pairs"},
+			{Input: map[string]interface{}{"height": tpLadderTwoTallLines(100000)}, Expected: 600000000, Hidden: true, Timeout: 5000, Note: "100000 lines: two of height 10000 at indexes 20000 and 80000, every other at most 5000, so the best is 60000 * 10000 (any pair using a shorter line holds at most 99999 * 5000). Measuring every pair is about 5 billion steps and runs out of time; the two-pointer walk is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(1)",
@@ -462,6 +467,7 @@ Return the largest amount of water any container can hold. The container can't b
 					TimeComplexity:  "O(n^2)",
 					SpaceComplexity: "O(1)",
 					Explanation:     "Measures all n(n-1)/2 containers. Correct, but about 5 billion steps at the maximum size.",
+					TooSlow:         true,
 				},
 			},
 		},
@@ -600,4 +606,27 @@ Return the total units of water trapped.`,
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, TwoPointersProblems...)
+}
+
+// tpLadderOddsPlusTriplet is n - 3 pseudo-random odd values in
+// [-19999, 19999] followed by -100000, 50000, 50000.
+func tpLadderOddsPlusTriplet(n int) []int {
+	rng := rand.New(rand.NewSource(41))
+	nums := make([]int, n-3, n)
+	for i := range nums {
+		nums[i] = 2*rng.Intn(20000) - 19999
+	}
+	return append(nums, -100000, 50000, 50000)
+}
+
+// tpLadderTwoTallLines is pseudo-random heights 0..5000 with two lines of
+// 10000 at n/5 and 4n/5.
+func tpLadderTwoTallLines(n int) []int {
+	rng := rand.New(rand.NewSource(42))
+	height := make([]int, n)
+	for i := range height {
+		height[i] = rng.Intn(5001)
+	}
+	height[n/5], height[4*n/5] = 10000, 10000
+	return height
 }
