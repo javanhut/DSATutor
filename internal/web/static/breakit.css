@@ -1,0 +1,101 @@
+/* "Break it" tab from breakit.js. */
+
+.breakit-intro { color: var(--text-dim); font-size: 14px; line-height: 1.55; max-width: var(--measure, 68ch); }
+.breakit-intro code { font-family: var(--mono); font-size: 13px; }
+.breakit-case {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-light);
+  border-radius: var(--radius-lg, 8px);
+  background: var(--bg-elevated);
+}
+.breakit-case-ok { border-left-color: var(--accent-2); }
+.breakit-case-bad { border-left-color: var(--error); }
+.breakit-case-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.breakit-field { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.breakit-field span { flex: 0 0 76px; font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+.breakit-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.breakit-field input:focus { outline: 2px solid rgba(var(--accent-rgb), 0.35); border-color: var(--accent); }
+.breakit-msg { margin-top: 6px; font-size: 13px; color: var(--error); }
+.breakit-msg-ok { color: var(--accent-2); }
+.breakit-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.breakit-error { padding: 8px 10px; border: 1px solid var(--error); border-radius: 4px; color: var(--error); font-size: 13px; margin-bottom: 10px; }
+.breakit-error.hidden { display: none; }
+.breakit-result h4 { margin: 14px 0 8px; font-family: var(--serif); font-size: var(--fs-md); }
+.breakit-win { color: var(--accent-2); }
+.breakit-mutants { list-style: none; margin: 0; padding: 0; }
+.breakit-mutant {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.breakit-caught { border-left: 3px solid var(--accent-2); }
+.breakit-alive { border-left: 3px solid var(--mark); }
+.breakit-bug { display: block; margin-top: 2px; color: var(--text-dim); }
+
+/* Mode switch and "Review code" */
+.breakit-modes { display: inline-flex; gap: 2px; padding: 2px; margin-bottom: 12px; border: 1px solid var(--border); border-radius: var(--radius); }
+.breakit-mode {
+  font: inherit;
+  font-size: var(--fs-sm);
+  padding: 4px 12px;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.breakit-mode.active { background: rgba(var(--accent-rgb), 0.12); color: var(--text); }
+.breakit-review-nav { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; font-size: var(--fs-sm); color: var(--text-dim); }
+.breakit-code {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-radius: var(--radius);
+}
+.breakit-ln { display: inline-block; width: 2.5ch; margin-right: 12px; color: var(--code-gutter); user-select: none; text-align: right; }
+.breakit-step { margin: 14px 0 6px; font-size: var(--fs-sm); }
+.breakit-fix {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  tab-size: 4;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+  resize: vertical;
+}

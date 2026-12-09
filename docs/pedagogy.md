@@ -57,7 +57,7 @@ that practice category, and its problems link back to it.
 | 18 | Intervals | intervals | 17 |
 | 19 | Math and Matrix Manipulation | math-geometry | 1 |
 | 20 | Bit Manipulation | bit-manipulation | 1 |
-| 21 | Beyond Interviews: KNN and MapReduce | — | 1 |
+| 21 | Scale and Hard Problems: NP-Completeness, Big Data, KNN and MapReduce | — | 11, 16 |
 
 ## Writing a chapter
 

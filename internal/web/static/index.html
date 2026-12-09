@@ -17,7 +17,9 @@
   <link rel="stylesheet" href="/static/anim-decision-tree.css">
   <link rel="stylesheet" href="/static/anim-heap-sweep.css">
   <link rel="stylesheet" href="/static/teachme.css">
+  <link rel="stylesheet" href="/static/behavioral.css">
   <link rel="stylesheet" href="/static/trace-drills.css">
+  <link rel="stylesheet" href="/static/breakit.css">
   <!-- CodeMirror 5 - stable, no ES module conflicts -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css" integrity="sha384-phfEUVAmRZV1Pzn/Xgxc3NH6zPMDuer0wHU9jRQKhNBBLyV4MP1gaBY1sxfxxPRT" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/hint/show-hint.css" integrity="sha384-kRjsHewXHC/tDWR5ARIYrr4L9IxbrrwQK6SDeJhyeC1zxtq7P9RYvyBp/H8lah6U" crossorigin="anonymous">
@@ -57,6 +59,10 @@
         <button id="teachme-toggle" class="sidebar-btn" title="Ask to be taught any DSA topic, then practise it">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
           <span class="btn-text">Teach Me</span>
+        </button>
+        <button id="behavioral-toggle" class="sidebar-btn" title="Googleyness &amp; Leadership: STAR stories, question plan and a mock behavioural interview">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
+          <span class="btn-text">Leadership</span>
         </button>
         <button id="tutor-toggle" class="sidebar-btn hidden" title="Chat with the AI tutor about what's on screen">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>
@@ -146,6 +152,7 @@
 
       <!-- Sandbox Mode -->
       <div id="teachme-mode" class="hidden"></div>
+      <div id="behavioral-mode" class="hidden"></div>
 
       <div id="sandbox-mode" class="hidden">
         <!-- Sandbox Header -->
@@ -704,6 +711,7 @@
   <script src="/static/trace-drills.js"></script>
   <script src="/static/learn.js"></script>
   <script src="/static/app.js"></script>
+  <script src="/static/breakit.js"></script>
   <script src="/static/anim-intervals.js"></script>
   <script src="/static/anim-decision-tree.js"></script>
   <script src="/static/anim-heap-sweep.js"></script>
@@ -714,6 +722,7 @@
   <script src="/static/teacher.js"></script>
   <script src="/static/interview.js"></script>
   <script src="/static/teachme.js"></script>
+  <script src="/static/behavioral.js"></script>
   <script src="/static/shell.js"></script>
 </body>
 </html>

@@ -342,3 +342,47 @@ func TestTeachTurnKeepsOneDrawing(t *testing.T) {
 		t.Errorf("a real model drawing was replaced by %v", turn.drawing["name"])
 	}
 }
+
+func TestBehavioralQuestionsAndStoryChecksWorkWithoutOllama(t *testing.T) {
+	s := newServerWithoutTTS(t)
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/tutor/behavioral/questions", nil))
+	var bank struct {
+		Themes    []string                   `json:"themes"`
+		Questions []tutor.BehavioralQuestion `json:"questions"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &bank); err != nil || len(bank.Questions) == 0 || len(bank.Themes) == 0 {
+		t.Fatalf("bank = %+v, err %v", bank, err)
+	}
+
+	rec = httptest.NewRecorder()
+	body := `{"story":{"situation":"s","task":"t","action":"We did it.","result":"Better."}}`
+	s.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/tutor/behavioral/story", strings.NewReader(body)))
+	var out struct {
+		Checks   tutor.AnswerStats `json:"checks"`
+		Feedback any               `json:"feedback"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	if len(out.Checks.Flags) == 0 || out.Feedback != nil {
+		t.Errorf("story response = %+v, want flags and no model feedback", out)
+	}
+}
+
+func TestBehavioralScoreWithoutOllamaStillReturnsStats(t *testing.T) {
+	s := newServerWithoutTTS(t)
+	rec := httptest.NewRecorder()
+	body := `{"questions":["lead-no-title"],"messages":[{"role":"user","content":"We fixed it."}],"elapsedSeconds":60,"durationSeconds":2700}`
+	s.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/tutor/behavioral/score", strings.NewReader(body)))
+	var out struct {
+		Stats tutor.AnswerStats `json:"stats"`
+		Error string            `json:"error"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	if out.Error == "" || out.Stats.We != 1 {
+		t.Errorf("score response = %+v, want an error and the stats", out)
+	}
+}

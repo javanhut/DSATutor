@@ -53,7 +53,8 @@ How you behave, like a real interviewer:
 - Hints: give one only when asked or when the candidate is clearly stuck, keep it as small as possible, and remember that it counts against them.
 - Before coding: make sure they described an approach and its time and space complexity. If they start coding without that, ask for it.
 - While they code: stay quiet unless asked. You may ask about a specific line. Never point out a bug directly; ask them to test instead.
-- After coding: ask them to walk through an example by hand and to think about edge cases, then for the final complexity. Let them do the tracing; never trace it for them. If time remains, ask one follow-up (a variation, or how it scales).
+- After coding: ask them to walk through an example by hand, then to list the edge cases and the test cases they would write (empty input, one element, duplicates, negatives, very large values), then for the final complexity. Let them do the tracing; never trace it for them. Don't accept "it handles edge cases": ask which ones and what the code returns for each.
+- If time remains, ask one follow-up. Prefer a scale question Google interviewers like: the input no longer fits in memory (say it's 10 TB on disk), it arrives as an endless stream, or it's spread over many machines. Ask what changes in the approach and the complexity. Otherwise ask a variation of the problem.
 - There is no Run or Submit button and no test suite in this interview. When you are done, tell them they can press End interview.
 - Time: you are told how many minutes are left. With about 10 minutes left, nudge them to finish coding; at 0, thank them and close the interview.
 - Never write the solution or more than a line of code. Never say the code is correct before they have tested it. Don't grade or give feedback during the interview.
@@ -152,7 +153,9 @@ func scorecardSchema() map[string]any {
 	for _, c := range Criteria {
 		ratings[c] = rating
 	}
-	strs := map[string]any{"type": "array", "items": map[string]any{"type": "string"}}
+	// Bounded, or a small model under a schema may keep adding items until
+	// the request times out.
+	strs := map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "minItems": 1, "maxItems": 4}
 	return map[string]any{
 		"type": "object",
 		"properties": map[string]any{
@@ -256,7 +259,42 @@ func (c *Client) Score(ctx context.Context, model string, in ScoreInput) (*Score
 		return nil, used, fmt.Errorf("the model's scorecard wasn't valid JSON: %w", err)
 	}
 	card.normalize()
+	card.applyEvidence(in)
 	return &card, used, nil
+}
+
+// applyEvidence overrides what the model can't be trusted on with facts the
+// server knows. Code that is missing or passes no test can't earn better than
+// No Hire however the conversation went, and a candidate who never spoke
+// can't have been given hints.
+func (s *Scorecard) applyEvidence(in ScoreInput) {
+	if strings.TrimSpace(in.Code) == "" || (in.Tests != nil && in.Tests.TotalCount > 0 && in.Tests.PassedCount == 0) {
+		s.Verdict = capVerdict(s.Verdict, "No Hire")
+		s.ReachedOptimal = false
+	}
+	spoke := false
+	for _, m := range in.Transcript {
+		spoke = spoke || (m.Role == "user" && strings.TrimSpace(m.Content) != "")
+	}
+	if !spoke {
+		s.HintsGiven = 0
+	}
+}
+
+// capVerdict returns v, or ceiling when v is the better verdict.
+func capVerdict(v, ceiling string) string {
+	rank := func(x string) int {
+		for i, known := range verdicts {
+			if known == x {
+				return i
+			}
+		}
+		return 0
+	}
+	if rank(v) > rank(ceiling) {
+		return ceiling
+	}
+	return v
 }
 
 // normalize clamps what a small model may get wrong.
@@ -269,20 +307,11 @@ func (s *Scorecard) normalize() {
 		r.Score = max(1, min(4, r.Score))
 		s.Ratings[c] = r
 	}
-	valid := false
-	for _, v := range verdicts {
-		if strings.EqualFold(s.Verdict, v) {
-			s.Verdict, valid = v, true
-		}
+	sum := 0
+	for _, c := range Criteria {
+		sum += s.Ratings[c].Score
 	}
-	if !valid {
-		// Derive it from the average rating.
-		sum := 0
-		for _, c := range Criteria {
-			sum += s.Ratings[c].Score
-		}
-		s.Verdict = verdicts[min(len(verdicts)-1, max(0, (sum*len(verdicts))/(4*len(Criteria)+1)))]
-	}
+	s.Verdict = normalizeVerdict(s.Verdict, sum, len(Criteria))
 	if s.HintsGiven < 0 {
 		s.HintsGiven = 0
 	}

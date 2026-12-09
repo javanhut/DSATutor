@@ -59,8 +59,12 @@ func (s *Server) handleTutorChat(w http.ResponseWriter, r *http.Request) {
 	if problem == nil {
 		req.Context.Interview = nil
 	}
+	behavioral := req.Context.Behavioral != nil && req.Context.Interview == nil
+	if !behavioral {
+		req.Context.Behavioral = nil
+	}
 	ch := s.tutorChapter(req.Context.ChapterNumber)
-	teach := req.Context.Teach && ch != nil && problem == nil && req.Context.Interview == nil
+	teach := req.Context.Teach && ch != nil && problem == nil && req.Context.Interview == nil && !behavioral
 	if !teach {
 		req.Context.Teach, req.Context.Lesson = false, nil
 	} else if req.Context.Lesson != nil {
@@ -112,12 +116,15 @@ func (s *Server) handleTutorChat(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// The page regions become tools only for models that can call them.
+	// A G&L interviewer has nothing on the page to point at.
 	var ws *tutor.Workspace
-	if s.tutor.SupportsTools(req.Model) {
+	if !behavioral && s.tutor.SupportsTools(req.Model) {
 		ws = tutor.NewWorkspace(req.Context)
 	}
 	var system string
 	switch {
+	case behavioral:
+		system = tutor.BehavioralPrompt(req.Context)
 	case req.Context.Interview != nil:
 		system = tutor.InterviewerPrompt(req.Context, problem, ws)
 	case teach:
@@ -385,6 +392,78 @@ func (s *Server) handleInterviewScore(w http.ResponseWriter, r *http.Request) {
 		out["error"] = err.Error()
 	} else {
 		out["scorecard"] = card
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(out)
+}
+
+// handleBehavioralQuestions lists the G&L question bank and its themes.
+func (s *Server) handleBehavioralQuestions(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{"themes": tutor.BehavioralThemes, "questions": tutor.BehavioralBank})
+}
+
+// handleBehavioralScore ends a G&L mock interview with a scorecard. The
+// deterministic answer checks are returned even when the model fails.
+func (s *Server) handleBehavioralScore(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		Model           string          `json:"model"`
+		Questions       []string        `json:"questions"`
+		Messages        []tutor.Message `json:"messages"`
+		ElapsedSeconds  int             `json:"elapsedSeconds"`
+		DurationSeconds int             `json:"durationSeconds"`
+		Level           string          `json:"level"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 2<<20)).Decode(&req); err != nil {
+		http.Error(w, "Invalid request: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+	card, model, err := s.tutor.ScoreBehavioral(r.Context(), req.Model, tutor.BehavioralScoreInput{
+		Questions:  req.Questions,
+		Transcript: req.Messages,
+		Elapsed:    time.Duration(req.ElapsedSeconds) * time.Second,
+		Duration:   time.Duration(req.DurationSeconds) * time.Second,
+		Level:      req.Level,
+	})
+	out := map[string]any{"model": model, "stats": tutor.CandidateStats(req.Messages)}
+	if err != nil {
+		out["error"] = err.Error()
+	} else {
+		out["scorecard"] = card
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(out)
+}
+
+// handleBehavioralStory checks one STAR story: the deterministic checks
+// always, and the model's critique when "critique" is set and a model works.
+func (s *Server) handleBehavioralStory(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		Model    string      `json:"model"`
+		Story    tutor.Story `json:"story"`
+		Critique bool        `json:"critique"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
+		http.Error(w, "Invalid request: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+	out := map[string]any{"checks": tutor.CheckStory(req.Story)}
+	if req.Critique {
+		fb, model, err := s.tutor.CritiqueStory(r.Context(), req.Model, req.Story)
+		out["model"] = model
+		if err != nil {
+			out["error"] = err.Error()
+		} else {
+			out["feedback"] = fb
+		}
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(out)

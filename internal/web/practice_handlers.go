@@ -32,6 +32,8 @@ func (ps *PracticeServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/practice/hints/", ps.handleGetHint)
 	mux.HandleFunc("/api/practice/solution/", ps.handleGetSolution)
 	mux.HandleFunc("/api/practice/solution-viz/", ps.handleVisualizeSolution)
+	mux.HandleFunc("/api/practice/breakit", ps.handleBreakIt)
+	mux.HandleFunc("/api/practice/review", ps.handleReview)
 }
 
 // handleListProblems returns all problems or filtered results.
@@ -164,6 +166,7 @@ func (ps *PracticeServer) handleGetProblem(w http.ResponseWriter, r *http.Reques
 		"hintCount":         len(problem.Hints),
 		"hints":             problem.Hints,
 		"selfCheck":         problem.SelfCheck,
+		"mutantCount":       len(problem.GetMutants()),
 	}
 
 	w.Header().Set("Content-Type", "application/json")

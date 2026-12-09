@@ -61,7 +61,11 @@ func TestScorecardNormalize(t *testing.T) {
 	if !found {
 		t.Errorf("verdict %q is not a valid verdict", s.Verdict)
 	}
-	s = Scorecard{Verdict: "lean hire"}
+	// Spelling is canonicalised; ratings of 3 support a Lean Hire.
+	s = Scorecard{Verdict: "lean hire", Ratings: map[string]Rating{}}
+	for _, c := range Criteria {
+		s.Ratings[c] = Rating{Score: 3}
+	}
 	s.normalize()
 	if s.Verdict != "Lean Hire" {
 		t.Errorf("verdict = %q, want Lean Hire", s.Verdict)
@@ -108,5 +112,27 @@ func TestScoreSendsSchemaAndParses(t *testing.T) {
 		if !strings.Contains(user, want) {
 			t.Errorf("scorer input lacks %q", want)
 		}
+	}
+}
+
+func TestScorecardEvidenceOverridesModel(t *testing.T) {
+	failing := &practice.SubmitResponse{Status: "Wrong Answer", PassedCount: 0, TotalCount: 10}
+	s := Scorecard{Verdict: "Lean Hire", HintsGiven: 3, ReachedOptimal: true}
+	s.applyEvidence(ScoreInput{Code: "def f(): pass", Tests: failing, Transcript: []Message{{Role: "assistant", Content: "Hi"}}})
+	if s.Verdict != "No Hire" || s.HintsGiven != 0 || s.ReachedOptimal {
+		t.Errorf("failing silent interview kept %+v", s)
+	}
+
+	s = Scorecard{Verdict: "Strong No Hire"}
+	s.applyEvidence(ScoreInput{Code: ""})
+	if s.Verdict != "Strong No Hire" {
+		t.Errorf("a harsher verdict was raised to %q", s.Verdict)
+	}
+
+	passing := &practice.SubmitResponse{Status: "Accepted", PassedCount: 10, TotalCount: 10}
+	s = Scorecard{Verdict: "Hire", HintsGiven: 1}
+	s.applyEvidence(ScoreInput{Code: "def f(): pass", Tests: passing, Transcript: []Message{{Role: "user", Content: "hint please"}}})
+	if s.Verdict != "Hire" || s.HintsGiven != 1 {
+		t.Errorf("a working interview was changed: %+v", s)
 	}
 }
