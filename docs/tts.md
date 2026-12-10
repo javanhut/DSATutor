@@ -80,7 +80,7 @@ service runs the 2B lfm3-audio model on CPU. A natively installed
 pull the models there instead and point the app at the host:
 
 ```bash
-DSATUTOR_OLLAMA_URL=http://host.docker.internal:11434 docker compose up -d --build
+DSATUTOR_OLLAMA_URL=http://host.docker.internal:11434 docker compose up -d --build dsatutor
 ```
 
 (with podman, use `http://host.containers.internal:11434`). Phonon on Ollama

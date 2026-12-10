@@ -1,11 +1,15 @@
 package web
 
 import (
+	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"log"
 	"net/http"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"dsatutor/internal/chapter"
@@ -23,7 +27,7 @@ var staticSub, _ = fs.Sub(staticFiles, "static")
 type Server struct {
 	chapters       []chapter.Chapter
 	mux            *http.ServeMux
-	handler        http.Handler // mux behind the request guards
+	handler        http.Handler // mux behind the cross-origin check
 	practiceServer *PracticeServer
 	tts            *tts.Service
 	tutor          *tutor.Client
@@ -50,25 +54,44 @@ func NewServerWithPractice(chapters []chapter.Chapter, problemLoader *practice.P
 	return s
 }
 
-// maxBodyBytes caps every request body; the largest legitimate one is a
-// recorded question for transcription.
-const maxBodyBytes = maxRecordingBytes
-
 // ServeHTTP satisfies http.Handler.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 	s.handler.ServeHTTP(w, r)
 }
 
-// Listen starts the HTTP server.
+// shutdownTimeout stays under the 10s Docker waits before killing a container.
+const shutdownTimeout = 8 * time.Second
+
+// Listen serves until the listener fails or the process gets SIGINT or
+// SIGTERM, then lets in-flight requests finish.
 func (s *Server) Listen(addr string) error {
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           s,
+		Handler:           s.handler,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	failed := make(chan error, 1)
+	go func() { failed <- server.ListenAndServe() }()
 	log.Printf("Web UI listening on %s\n", addr)
-	return server.ListenAndServe()
+
+	select {
+	case err := <-failed:
+		return err
+	case <-ctx.Done():
+	}
+	stop() // a second signal kills the process right away
+	log.Print("Shutting down")
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	err := server.Shutdown(ctx)
+	if errors.Is(err, context.DeadlineExceeded) {
+		// A long tutor stream is still open; cut it off.
+		return server.Close()
+	}
+	return err
 }
 
 func (s *Server) routes() {
@@ -98,9 +121,12 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("/", s.handleIndex)
 	s.mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.FS(staticSub))))
 
-	// The API runs learner code. Without this, any website open in the
-	// browser could POST to localhost and run code on this machine.
-	s.handler = http.NewCrossOriginProtection().Handler(s.mux)
+	// The server has no login and runs submitted code, so another website open
+	// in the same browser must not be able to POST to it. Narration is exempt:
+	// the DSATutor Chrome extension calls it from its own origin.
+	guard := http.NewCrossOriginProtection()
+	guard.AddInsecureBypassPattern("/api/tts")
+	s.handler = guard.Handler(s.mux)
 }
 
 func (s *Server) handleChapters(w http.ResponseWriter, r *http.Request) {

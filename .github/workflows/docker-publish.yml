@@ -22,6 +22,44 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build image for testing
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          pull: true
+          tags: dsatutor:test
+          cache-from: type=gha
+
+      - name: Smoke-test image
+        run: |
+          docker run -d --name smoke -p 127.0.0.1:8080:8080 --read-only --tmpfs /tmp \
+            --cap-drop ALL --security-opt no-new-privileges --memory 1g --pids-limit 256 dsatutor:test
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 -o /dev/null http://127.0.0.1:8080/
+          curl -fsS http://127.0.0.1:8080/api/sandbox/execute -d '{"code":"print(40+2)"}' | grep -F '"output":"42\n"'
+          curl -fsS http://127.0.0.1:8080/api/sandbox/execute -d '{"language":"oxigen","code":"println(40+2)"}' | grep -F '"output":"42\n"'
+          curl -fsS http://127.0.0.1:8080/api/tts -d '{"text":"hello"}' -o /dev/null
+          docker stop smoke
+          test "$(docker inspect -f '{{.State.ExitCode}}' smoke)" = 0
+
+      # With the image's own Oxigen, so the pinned release is what gets tested
+      - name: Test
+        run: |
+          sudo docker cp smoke:/usr/local/bin/oxigen /usr/local/bin/oxigen
+          sudo docker cp smoke:/usr/local/lib/oxigen /usr/local/lib/oxigen
+          go vet ./...
+          go test -timeout 30m ./...
+
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:

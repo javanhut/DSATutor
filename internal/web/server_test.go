@@ -33,27 +33,29 @@ func TestIndexServedAtRoot(t *testing.T) {
 	}
 }
 
-// A page on another site must not be able to make the browser POST to this
-// server: /api/sandbox/execute runs code on the host.
-func TestCrossSitePostsAreRejected(t *testing.T) {
+// Another website must not be able to submit code through a visitor's
+// browser, while the app itself, non-browser clients and the Chrome
+// extension's narration calls keep working.
+func TestCrossOriginPosts(t *testing.T) {
 	s := NewServer(nil)
-	body := `{"code":"print(1)"}`
-
-	req := httptest.NewRequest(http.MethodPost, "/api/sandbox/execute", strings.NewReader(body))
-	req.Header.Set("Content-Type", "text/plain")
-	req.Header.Set("Sec-Fetch-Site", "cross-site")
-	req.Header.Set("Origin", "https://evil.example")
-	rec := httptest.NewRecorder()
-	s.ServeHTTP(rec, req)
-	if rec.Code != http.StatusForbidden {
-		t.Errorf("cross-site POST = %d, want 403", rec.Code)
+	cases := []struct {
+		path, site string
+		blocked    bool
+	}{
+		{"/api/sandbox/execute", "cross-site", true},
+		{"/api/sandbox/execute", "same-origin", false},
+		{"/api/sandbox/execute", "", false},
+		{"/api/tts", "cross-site", false},
 	}
-
-	req = httptest.NewRequest(http.MethodPost, "/api/sandbox/execute", strings.NewReader(body))
-	req.Header.Set("Sec-Fetch-Site", "same-origin")
-	rec = httptest.NewRecorder()
-	s.ServeHTTP(rec, req)
-	if rec.Code == http.StatusForbidden {
-		t.Error("same-origin POST was rejected")
+	for _, c := range cases {
+		req := httptest.NewRequest(http.MethodPost, c.path, strings.NewReader("not json"))
+		if c.site != "" {
+			req.Header.Set("Sec-Fetch-Site", c.site)
+		}
+		rec := httptest.NewRecorder()
+		s.ServeHTTP(rec, req)
+		if blocked := rec.Code == http.StatusForbidden; blocked != c.blocked {
+			t.Errorf("POST %s from %q = %d, want blocked=%v", c.path, c.site, rec.Code, c.blocked)
+		}
 	}
 }

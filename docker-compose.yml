@@ -2,15 +2,35 @@ services:
   dsatutor:
     build:
       context: .
-      # re-pull base images, so javanhut/oxigen:latest is the newest release
+      # re-pull base images to pick up security fixes
       pull: true
     ports:
-      - "127.0.0.1:8080:8080"
+      # This machine only: the app has no login and runs submitted code.
+      # DSATUTOR_BIND=0.0.0.0 opens it to the network; read docs/docker.md first.
+      - "${DSATUTOR_BIND:-127.0.0.1}:${DSATUTOR_PORT:-8080}:8080"
+    # The sandbox's source checks can be evaded, so the container is the
+    # security boundary. Scratch files go to /tmp.
+    user: "65534:65534"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    pids_limit: 256
+    # Same check as the Dockerfile; podman's default image format drops that one
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
     environment:
       # Where to find Ollama for the high-quality narration voices
       # (lfm3-audio, phonon). Defaults to the ollama service below; on macOS
       # a natively installed Ollama uses the GPU (Metal) and is much faster:
-      #   DSATUTOR_OLLAMA_URL=http://host.docker.internal:11434 docker compose up
+      #   DSATUTOR_OLLAMA_URL=http://host.docker.internal:11434 docker compose up dsatutor
       # (with podman use http://host.containers.internal:11434). Narration
       # falls back to the bundled Piper voice when Ollama has no speech
       # models; see docs/tts.md.
@@ -19,8 +39,8 @@ services:
       # (e.g. ollama pull gemma4) turns it on. Pin a default model with
       # DSATUTOR_TUTOR_MODEL; see docs/tutor.md.
       DSATUTOR_TUTOR_MODEL: ${DSATUTOR_TUTOR_MODEL:-}
-    depends_on:
-      - ollama
+    # No depends_on: Ollama is optional and detected at runtime, so
+    # "docker compose up dsatutor" works alongside a native Ollama.
     restart: unless-stopped
 
   # Serves the lfm3-audio / phonon narration voices. Models are pulled once
@@ -32,8 +52,9 @@ services:
     image: docker.io/ollama/ollama:latest
     ports:
       # Published so a natively run app (imlazy serve) can use this Ollama
-      # too. If a native Ollama already listens on 11434, stop one of them.
-      - "127.0.0.1:11434:11434"
+      # too. If a native Ollama already listens on 11434, start only the app
+      # (docker compose up dsatutor) or set DSATUTOR_OLLAMA_PORT.
+      - "127.0.0.1:${DSATUTOR_OLLAMA_PORT:-11434}:11434"
     volumes:
       - ollama-models:/root/.ollama
     restart: unless-stopped

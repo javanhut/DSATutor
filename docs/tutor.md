@@ -232,6 +232,9 @@ the level you choose (L3, L4 or L5; optionally only unsolved ones), and
 back to back on problems from different categories, with a 5-minute break and
 no feedback until both are done, as in the onsite. The language picker is locked
 while an interview runs.
+45 or 60 minutes. The **Round 2** format in the launcher runs two interviews
+back to back on problems from different categories, with a 5-minute break and
+no feedback until both are done, as in the onsite.
 
 During the interview the page becomes a shared document. Run, Submit, hints,
 the solution, the visualizer, related chapters and the LeetCode number are
@@ -298,6 +301,37 @@ and clears "reached optimal"; a candidate who never spoke had no hints
 (`Scorecard.applyEvidence`). G&L: a candidate who said nothing gets Strong
 No Hire. Without these, gemma4 scored an empty 10-second interview Lean Hire
 and invented three hints.
+
+## Googleyness & Leadership
+
+The **Leadership** page in the sidebar prepares the behavioural interview
+(one of the four in a Google SWE loop). It has three tabs:
+
+- **Story bank**: STAR stories (situation, task, action, result) kept in the
+  browser. Saving one runs fixed checks on the server (`tutor.CheckStory`):
+  an empty part, an Action that says "we" more than "I", a Result with no
+  number, an Action under a third of the story, or a story too long to tell
+  in three minutes. **Tutor feedback** asks the model for gaps and the
+  follow-up questions an interviewer would ask. A coverage row shows which
+  themes have no story yet.
+- **Question plan**: the 30-question bank (`tutor.BehavioralBank`, eight
+  themes, past-experience and hypothetical) with up to three of your stories
+  pinned to each question, and a count of questions still unplanned.
+- **Mock interview**: the tutor panel becomes a G&L interviewer for 3 to 5
+  questions from different themes (at least one hypothetical; recently asked
+  ones are avoided). It follows up on what's missing ("what was your part?",
+  "how did you know it worked?") and never coaches. **End interview** returns
+  a scorecard on leadership, ambiguity, collaboration, growth and
+  communication, with feedback per answer. The "I"/"we" and number counts on
+  it are computed exactly by the server; the ratings come from the model.
+
+Hypothetical answers are judged on approach, not STAR. Scorecard lists are
+bounded in the JSON schema (`maxItems`): without bounds, gemma4 kept adding
+items until the request timed out.
+
+**Verdict guard** (both scorecards): the model's verdict may be at most one
+step above what its own ratings support (`normalizeVerdict`), so mostly
+"Mixed" ratings can't come back as Hire.
 
 ## What the tutor sees
 

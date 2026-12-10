@@ -296,6 +296,13 @@
     if (!picker) return;
     picker.disabled = on;
     picker.title = on ? 'The language is fixed for the interview' : '';
+      <span class="iv-bar-label">Interview${iv.loop ? ` ${iv.loop.records.length + 1} of ${iv.loop.total}` : ''} · ${iv.active.level}</span>
+      <span class="iv-clock" id="iv-clock" title="Time left">--:--</span>
+      <button class="btn-small ghost" id="iv-talk" title="Open the conversation with your interviewer">Interviewer</button>
+      <button class="btn-small primary" id="iv-end" title="Finish and get your scorecard">End interview</button>`;
+    document.querySelector('#practice-mode .practice-header .header-controls')?.prepend(bar);
+    $('iv-end').onclick = () => end(false);
+    $('iv-talk').onclick = () => window.dsaTutor.open();
   }
 
   function tick() {

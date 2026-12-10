@@ -1,14 +1,14 @@
-# Oxigen release to ship for Oxigen solutions (see docs/oxigen.md). latest
-# tracks the newest release; build with --pull so a cached copy isn't reused.
-# Pin one with --build-arg OXIGEN_VERSION=<tag> from
+# Oxigen release to ship for Oxigen solutions (see docs/oxigen.md). The judge
+# parses its error messages, so run the tests before moving this. Try another
+# with --build-arg OXIGEN_VERSION=<tag> from
 # https://hub.docker.com/r/javanhut/oxigen.
-ARG OXIGEN_VERSION=latest
+ARG OXIGEN_VERSION=0.2.3
 
 # Oxigen's release image: a static binary plus its standard library
 FROM docker.io/javanhut/oxigen:${OXIGEN_VERSION} AS oxigen
 
 # Stage 1: Build Go binary
-FROM golang:1.25-bookworm AS builder
+FROM golang:1.27 AS builder
 
 WORKDIR /app
 
@@ -33,13 +33,23 @@ COPY --from=oxigen /usr/local/lib/oxigen/stdlib /usr/local/lib/oxigen/stdlib
 # Piper voice for the lesson narration endpoint (/api/tts, see docs/tts.md).
 # Any voice listed by `python3 -m piper.download_voices` works here.
 ARG PIPER_VOICE=en_US-lessac-medium
-RUN pip install --no-cache-dir piper-tts && \
-    mkdir -p /app/voices && \
-    python3 -m piper.download_voices ${PIPER_VOICE} --data-dir /app/voices
+RUN pip install --no-cache-dir piper-tts==1.8.0
+# Its own layer, with retries, so a flaky download doesn't repeat the install
+RUN mkdir -p /app/voices && \
+    for attempt in 1 2 3 4 5; do \
+        python3 -m piper.download_voices ${PIPER_VOICE} --data-dir /app/voices --force-redownload && exit 0; \
+        echo "voice download failed (attempt $attempt)" >&2; sleep 5; \
+    done; exit 1
 ENV DSATUTOR_TTS_VOICE=/app/voices/${PIPER_VOICE}.onnx
 
 # Copy the binary from builder stage
 COPY --from=builder /app/dsatutor /app/dsatutor
+
+# Learner code runs in here: never as root. nobody owns nothing in the image.
+USER 65534:65534
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
+    CMD ["python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=4)"]
 
 # Run unprivileged: the sandbox's rlimits (no fork, no file writes) don't
 # bind root, and a learner's code should never run as root anyway.

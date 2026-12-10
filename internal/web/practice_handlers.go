@@ -34,6 +34,7 @@ func (ps *PracticeServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/practice/solution-viz/", ps.handleVisualizeSolution)
 	mux.HandleFunc("/api/practice/breakit", ps.handleBreakIt)
 	mux.HandleFunc("/api/practice/review", ps.handleReview)
+	mux.HandleFunc("/api/practice/breakit", ps.handleBreakIt)
 }
 
 // handleListProblems returns all problems or filtered results.
