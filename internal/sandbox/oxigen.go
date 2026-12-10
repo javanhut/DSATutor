@@ -145,7 +145,8 @@ func executeOxigen(req ExecuteRequest, timeout int) (*ExecuteResponse, error) {
 			resp.Verdict = &Verdict{Message: "the copy reuses nodes from the original; build new nodes instead"}
 		}
 	case spec.Validator != "":
-		verdict, err := runValidator(spec, resp.Result, timeout)
+		after, _ := resp.extra["args"].(map[string]interface{})
+		verdict, err := runValidator(spec, resp.Result, after, timeout)
 		if err != nil {
 			resp.Error = err.Error()
 			resp.Success = false
@@ -409,6 +410,15 @@ func writeOxigenFunction(b *strings.Builder, spec *HarnessSpec) {
 		fmt.Fprintf(b, "    result := args[%s]\n", oxigenString(spec.InPlace))
 	}
 	b.WriteString("    extra := {}\n")
+	// Plain arguments after the call, so validators see in-place changes
+	// (the Python harness passes its mutated args the same way).
+	b.WriteString("    after := {}\n")
+	for _, name := range spec.Params {
+		if spec.ParamTypes[name] == "" {
+			fmt.Fprintf(b, "    after[%s] = to_json(args[%[1]s], \"\")\n", oxigenString(name))
+		}
+	}
+	b.WriteString("    extra[\"args\"] = after\n")
 	for name, kind := range spec.ParamTypes {
 		var fields string
 		switch kind {
@@ -489,8 +499,16 @@ func writeOxigenDesign(b *strings.Builder, spec *HarnessSpec) error {
 }
 
 // runValidator runs a problem's trusted Python check() on the Oxigen
-// answer. Oxigen answers arrive as JSON, so args is the raw input.
-func runValidator(spec *HarnessSpec, result interface{}, timeout int) (*Verdict, error) {
+// answer. Oxigen answers arrive as JSON, so args is the raw input with the
+// plain arguments replaced by their values after the call.
+func runValidator(spec *HarnessSpec, result interface{}, after map[string]interface{}, timeout int) (*Verdict, error) {
+	args := make(map[string]interface{}, len(spec.Inputs))
+	for k, v := range spec.Inputs {
+		args[k] = v
+	}
+	for k, v := range after {
+		args[k] = v
+	}
 	tmpDir, err := os.MkdirTemp("", "dsatutor-validate-*")
 	if err != nil {
 		return nil, fmt.Errorf("failed to create temp directory: %w", err)
@@ -503,6 +521,7 @@ func runValidator(spec *HarnessSpec, result interface{}, timeout int) (*Verdict,
 	payload, err := json.Marshal(map[string]interface{}{
 		"validator": spec.Validator,
 		"raw":       spec.Inputs,
+		"args":      args,
 		"result":    result,
 		"expected":  spec.Expected,
 	})

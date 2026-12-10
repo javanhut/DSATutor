@@ -1,8 +1,9 @@
 """Runs a problem's trusted check() on an answer that came from Oxigen code.
 
 Python answers are validated inside harness.py; Oxigen answers arrive as
-JSON, so this reads {validator, raw, result, expected} on stdin, passes the
-raw input as args, and prints {passed, message}.
+JSON, so this reads {validator, raw, args, result, expected} on stdin, where
+args holds the plain arguments as they were after the call, and prints
+{passed, message}.
 """
 
 import json
@@ -18,7 +19,7 @@ def main():
         verdict = {"passed": False, "message": "validator has no check() function"}
     else:
         try:
-            out = check(data["raw"], data["raw"], data["result"], data.get("expected"))
+            out = check(data["raw"], data.get("args", data["raw"]), data["result"], data.get("expected"))
         except Exception as e:  # a crash in the checker means the answer has the wrong shape
             out = (False, f"answer has the wrong shape: {type(e).__name__}: {e}")
         if isinstance(out, tuple):

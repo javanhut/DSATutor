@@ -329,6 +329,20 @@ fun findOrder(numCourses, prerequisites) {
     }
     give option { len(order) == numCourses, order, [] }
 }`,
+	"drill-remove-duplicates-sorted": `
+fun removeDuplicates(nums) {
+    give 0 when len(nums) == 0
+    write := 1
+    each read in range(1, len(nums)) {
+        option {
+            nums[read] != nums[write - 1] -> {
+                nums[write] = nums[read]
+                write := write + 1
+            }
+        }
+    }
+    give write
+}`,
 	"rotate-image": `
 fun rotate(matrix) {
     n := len(matrix)
