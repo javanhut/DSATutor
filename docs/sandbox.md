@@ -2,9 +2,9 @@
 
 The Python Sandbox is an interactive feature that allows you to write custom Python algorithms and visualize their execution step-by-step with automatic data structure detection.
 
-The language picker in the sandbox header also offers Oxigen. Oxigen code runs
-and shows its output, but isn't traced, so there are no steps or structures to
-display. Node helpers aren't added in the sandbox either: define the structs
+The language picker in the sandbox header also offers Oxigen. Oxigen code runs,
+shows its output, and is traced with the same step view and structure
+detection as Python (see [oxigen.md](oxigen.md#tracing)). Node helpers aren't added in the sandbox either: define the structs
 you need, as the Oxigen sample does. See [oxigen.md](oxigen.md).
 
 ## Overview

@@ -18,14 +18,17 @@ import (
 )
 
 // Oxigen support: learner code in OxigenLang (https://www.oxigenlang.org)
-// runs under the oxigen binary instead of python3. There's no tracer, so an
-// Oxigen run has output and a judged answer but no steps to visualize.
+// runs under the oxigen binary instead of python3. A traced run runs the code
+// a second time under `oxigen --trace` for the steps (see traceOxigen).
 
 //go:embed harness_lib.oxi
 var oxigenHarnessLib string
 
 //go:embed validate.py
 var validatorRunner []byte
+
+//go:embed oxitrace.py
+var oxigenTraceReader []byte
 
 // OxigenBinary is the interpreter Oxigen code runs under.
 var OxigenBinary = "oxigen"
@@ -46,6 +49,10 @@ var (
 	// Oxigen module, so no identifier may start with two underscores.
 	oxigenNativeRe = regexp.MustCompile(`__[A-Za-z0-9_]`)
 	oxigenStructRe = regexp.MustCompile(`(?m)^\s*struct\s+([A-Za-z_][A-Za-z0-9_]*)`)
+	// Names a harness defines or assigns anywhere, and names learner code
+	// defines at the top level (a main block counts as "main").
+	oxigenDefinedRe  = regexp.MustCompile(`(?m)^[ \t]*fun\s+([A-Za-z_]\w*)|\b([A-Za-z_]\w*)\s*(?::=|<)`)
+	oxigenTopLevelRe = regexp.MustCompile(`(?m)^(?:fun\s+([A-Za-z_]\w*)|([A-Za-z_]\w*)\s*(?::=|<)|(main)\b)`)
 )
 
 // OxigenAvailable reports whether the oxigen binary is on PATH.
@@ -106,7 +113,11 @@ func executeOxigen(req ExecuteRequest, timeout int) (*ExecuteResponse, error) {
 			return nil, fmt.Errorf("failed to write code: %w", err)
 		}
 		stdout, stderr, err := runOxigen(tmpDir, "main.oxi", timeout)
-		return oxigenResponse(stdout, stderr, err, timeout, false).ExecuteResponse, nil
+		resp := oxigenResponse(stdout, stderr, err, timeout, false).ExecuteResponse
+		if !req.NoTrace && !resp.TimedOut {
+			resp.Steps, resp.Truncated = traceOxigen(tmpDir, "main.oxi", req.Code, timeout)
+		}
+		return resp, nil
 	}
 
 	spec := req.Harness
@@ -132,6 +143,13 @@ func executeOxigen(req ExecuteRequest, timeout int) (*ExecuteResponse, error) {
 
 	stdout, stderr, err := runOxigen(tmpDir, "harness.oxi", timeout)
 	resp := oxigenResponse(stdout, stderr, err, timeout, true)
+	if !req.NoTrace && !resp.TimedOut {
+		if program, ok := oxigenTracedProgram(spec, req.Code, input); ok {
+			if os.WriteFile(filepath.Join(tmpDir, "trace.oxi"), []byte(program), 0600) == nil {
+				resp.Steps, resp.Truncated = traceOxigen(tmpDir, "trace.oxi", req.Code, timeout)
+			}
+		}
+	}
 	if !resp.HasResult || resp.Error != "" {
 		return resp.ExecuteResponse, nil
 	}
@@ -173,6 +191,78 @@ func runOxigen(dir, file string, timeout int) ([]byte, []byte, error) {
 		err = context.DeadlineExceeded
 	}
 	return stdout.Bytes(), stderr.Bytes(), err
+}
+
+// traceOxigen runs file under `oxigen --trace` and has oxitrace.py turn the
+// trace of code, which must be the first lines of file, into steps. oxigen
+// only traces the file it runs, not modules it imports. Tracing is best
+// effort: if anything fails the run simply has no steps.
+func traceOxigen(dir, file, code string, timeout int) ([]Step, bool) {
+	none := []Step{}
+	files := map[string][]byte{"oxitrace.py": oxigenTraceReader, "code.txt": []byte(code)}
+	for _, name := range []string{"tracer.py", "harness.py", "dsa_helpers.py"} {
+		data, err := sandboxFiles.ReadFile(name)
+		if err != nil {
+			return none, false
+		}
+		files[name] = data
+	}
+	for name, data := range files {
+		if os.WriteFile(filepath.Join(dir, name), data, 0600) != nil {
+			return none, false
+		}
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeout)*time.Millisecond)
+	defer cancel()
+	oxigen := isolatedCommand(ctx, dir, OxigenBinary, "--trace", file)
+	trace, err := oxigen.StderrPipe()
+	if err != nil {
+		return none, false
+	}
+	reader := exec.CommandContext(ctx, "python3", "-I", filepath.Join(dir, "oxitrace.py"), filepath.Join(dir, "code.txt"))
+	reader.Stdin = trace
+	if err := oxigen.Start(); err != nil {
+		return none, false
+	}
+	out, err := reader.Output()
+	// The reader stops at its step limit; the rest of the run isn't needed.
+	_ = oxigen.Process.Kill()
+	_ = oxigen.Wait()
+
+	var res struct {
+		Steps     []Step
+		Truncated bool
+	}
+	if err != nil || json.Unmarshal(out, &res) != nil || res.Steps == nil {
+		return none, false
+	}
+	return res.Steps, res.Truncated
+}
+
+// oxigenTracedProgram is the harness as one file, with the learner's code
+// first so trace line numbers match the editor. Only json's parse and
+// stringify are imported and the input is inlined, so the learner's code
+// gains no file access by sharing the harness's module. ok is false when the
+// learner's code defines a top-level name the harness also uses: Oxigen
+// keeps the later definition, so the traced run could differ from the real
+// one, and it's skipped.
+func oxigenTracedProgram(spec *HarnessSpec, code string, input []byte) (string, bool) {
+	harness, err := oxigenMain(spec, "\nintroduce {parse, stringify} from json\n\n",
+		"parse("+oxigenString(string(input))+")", "")
+	if err != nil {
+		return "", false
+	}
+	taken := map[string]bool{"parse": true, "stringify": true, "main": true}
+	for _, m := range oxigenDefinedRe.FindAllStringSubmatch(harness, -1) {
+		taken[m[1]+m[2]] = true
+	}
+	for _, m := range oxigenTopLevelRe.FindAllStringSubmatch(code, -1) {
+		if taken[m[1]+m[2]+m[3]] {
+			return "", false
+		}
+	}
+	return code + "\n" + oxigenNodeStructs(spec, code) + harness, true
 }
 
 // oxigenResult is an ExecuteResponse plus the harness's side channel.
@@ -245,7 +335,7 @@ func oxigenResponse(stdout, stderr []byte, runErr error, timeout int, judged boo
 var (
 	missingFunctionRe = regexp.MustCompile(`module '(?:\./solution|your code)' has no function '([A-Za-z_][A-Za-z0-9_]*)'`)
 	missingMethodRe   = regexp.MustCompile(`method '([A-Za-z_][A-Za-z0-9_]*)' not found on ([A-Za-z_][A-Za-z0-9_]*)`)
-	missingStructRe   = regexp.MustCompile(`undefined variable: ([A-Za-z_][A-Za-z0-9_]*)`)
+	missingStructRe   = regexp.MustCompile(`(?:undefined variable: |struct ')([A-Za-z_][A-Za-z0-9_]*)`)
 )
 
 // cleanOxigenError rewrites errors for the learner. An error located in the
@@ -332,13 +422,21 @@ func oxigenHarness(spec *HarnessSpec, code, inputPath string) (string, error) {
 	}
 	sort.Strings(names)
 
+	head := "introduce {parse, stringify, read} from json\n" +
+		"introduce .solution\n" +
+		"introduce {" + strings.Join(names, ", ") + "} from .solution\n\n"
+	return oxigenMain(spec, head, "read("+oxigenString(inputPath)+")", "solution.")
+}
+
+// oxigenMain writes head, the library and the main block. input is an
+// expression for the input JSON; call prefixes calls to the learner's
+// functions.
+func oxigenMain(spec *HarnessSpec, head, input, call string) (string, error) {
 	var b strings.Builder
-	b.WriteString("introduce {parse, stringify, read} from json\n")
-	b.WriteString("introduce .solution\n")
-	b.WriteString("introduce {" + strings.Join(names, ", ") + "} from .solution\n\n")
+	b.WriteString(head)
 	b.WriteString(oxigenHarnessLib)
 	b.WriteString("\nmain {\n")
-	fmt.Fprintf(&b, "    raw := read(%s)[\"inputs\"]\n", oxigenString(inputPath))
+	fmt.Fprintf(&b, "    raw := %s[\"inputs\"]\n", input)
 
 	switch spec.Mode {
 	case "design":
@@ -346,9 +444,9 @@ func oxigenHarness(spec *HarnessSpec, code, inputPath string) (string, error) {
 			return "", err
 		}
 	case "roundtrip":
-		writeOxigenRoundtrip(&b, spec)
+		writeOxigenRoundtrip(&b, spec, call)
 	default:
-		writeOxigenFunction(&b, spec)
+		writeOxigenFunction(&b, spec, call)
 	}
 	b.WriteString("}\n")
 	return b.String(), nil
@@ -399,13 +497,13 @@ func writeOxigenArgs(b *strings.Builder, spec *HarnessSpec) {
 	}
 }
 
-func writeOxigenFunction(b *strings.Builder, spec *HarnessSpec) {
+func writeOxigenFunction(b *strings.Builder, spec *HarnessSpec, prefix string) {
 	writeOxigenArgs(b, spec)
 	var call []string
 	for _, p := range spec.Params {
 		call = append(call, fmt.Sprintf("args[%s]", oxigenString(p)))
 	}
-	fmt.Fprintf(b, "    result := solution.%s(%s)\n", spec.Function, strings.Join(call, ", "))
+	fmt.Fprintf(b, "    result := %s%s(%s)\n", prefix, spec.Function, strings.Join(call, ", "))
 	if spec.InPlace != "" {
 		fmt.Fprintf(b, "    result := args[%s]\n", oxigenString(spec.InPlace))
 	}
@@ -434,20 +532,19 @@ func writeOxigenFunction(b *strings.Builder, spec *HarnessSpec) {
 	fmt.Fprintf(b, "    emit(to_json(result, %s), extra)\n", oxigenString(spec.ReturnType))
 }
 
-func writeOxigenRoundtrip(b *strings.Builder, spec *HarnessSpec) {
+func writeOxigenRoundtrip(b *strings.Builder, spec *HarnessSpec, owner string) {
 	writeOxigenArgs(b, spec)
 	names := strings.SplitN(spec.Function, ",", 2)
 	enc, dec := strings.TrimSpace(names[0]), strings.TrimSpace(names[1])
-	owner := "solution"
 	if spec.ClassName != "" {
 		fmt.Fprintf(b, "    codec <%s>\n", spec.ClassName)
-		owner = "codec"
+		owner = "codec."
 	}
-	fmt.Fprintf(b, "    encoded := %s.%s(args[%s])\n", owner, enc, oxigenString(spec.Params[0]))
+	fmt.Fprintf(b, "    encoded := %s%s(args[%s])\n", owner, enc, oxigenString(spec.Params[0]))
 	b.WriteString("    option {\n")
 	fmt.Fprintf(b, "        type(encoded) != \"STRING\" -> {\n            emit(None, {\"error\": \"%s must return a string, got \" + type(encoded)})\n            give None\n        }\n", enc)
 	b.WriteString("    }\n")
-	fmt.Fprintf(b, "    emit(to_json(%s.%s(encoded), %s), {})\n", owner, dec, oxigenString(spec.ReturnType))
+	fmt.Fprintf(b, "    emit(to_json(%s%s(encoded), %s), {})\n", owner, dec, oxigenString(spec.ReturnType))
 }
 
 // writeOxigenDesign unrolls the operations of a design test case into

@@ -16,10 +16,10 @@ working.
 |---|---|---|
 | Run a visible test case | yes | yes |
 | Submit against every case, hidden ones included | yes | yes |
-| Line-by-line visualization of a run | yes | no: Oxigen has no tracer, so runs show the answer and printed output |
+| Line-by-line visualization of a run | yes | yes, with the limits under [Tracing](#tracing) |
 | Starter code | written per problem | generated from the Python starter |
 | Hints, solution walkthrough, chapter code | Python | Python |
-| Sandbox | traced, structures drawn | output only |
+| Sandbox | traced, structures drawn | traced, structures drawn |
 
 ## Writing a solution
 
@@ -61,6 +61,37 @@ raw input as `args`. The two clone problems instead have the harness check that
 the copy doesn't reuse the original's nodes. Oxigen has no `id()`, so it marks
 each original node's `val` and looks for the marks in the copy.
 
+## Tracing
+
+A traced run (Run in practice, and the sandbox) runs your code once as usual
+for the output and the verdict, then once more under `oxigen --trace` for the
+steps. `traceOxigen` in `oxigen.go` pipes the trace into `oxitrace.py`, which
+rebuilds each variable as a Python value and hands it to `tracer.py`'s
+serializer, so structures and pointer highlights are detected exactly as for
+Python. Submit isn't traced.
+
+`oxigen --trace` only traces the file it runs, not imported modules, so the
+traced practice run puts your code first in one file with the harness
+(`oxigenTracedProgram`). That file imports only `json`'s `parse` and
+`stringify`, with the test input inlined, so your code can't reach `read`.
+
+Limits, all from what the trace prints:
+
+- **Name clashes skip the trace.** In one file, Oxigen keeps the later of two
+  definitions, and the harness's `main` block assigns to globals of the same
+  name. If your code defines a top-level name the harness also uses
+  (`build_list`, `to_json`, `args`, `raw`, `out`, ...) or a `main` block, the
+  run isn't traced; its output and verdict are unaffected.
+- **Cycles are approximate.** The trace prints a node that points back up its
+  own path as `<cycle>` without saying which one. It's taken to be the parent:
+  a cyclic list is always flagged as one, but a graph edge can be drawn to the
+  wrong node.
+- **`give x when cond`** checks are reported on line 1, so those steps are
+  dropped; the `give` itself still shows when it fires.
+- **No return values.** The trace has no return events.
+- **Step limit.** The first 1000 steps of your code are recorded. Oxigen stops
+  tracing after 10000 events in all, the harness's included.
+
 ## Security
 
 `ValidateOxigenCode` refuses:
@@ -78,5 +109,5 @@ Runs share the Python sandbox's limits: 10 KB of code and a 10-second timeout.
 
 `go test ./internal/judge/ -run Oxigen` judges Oxigen solutions to 16
 problems that cover every harness feature, checks that wrong answers and
-node-reusing clones fail, and runs `oxigen check` on every generated
-starter. The tests skip when `oxigen` isn't installed.
+node-reusing clones fail, traces a practice run and a sandbox run
+(`TestOxigenTrace`), and runs `oxigen check` on every generated starter. The tests skip when `oxigen` isn't installed.

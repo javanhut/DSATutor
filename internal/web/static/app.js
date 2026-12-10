@@ -6434,9 +6434,8 @@ def binary_search(arr, target):
 arr = [1, 3, 5, 7, 9, 11, 13]
 result = binary_search(arr, 7)
 print(f'Found at index: {result}')`,
-  oxigen: `// Write your Oxigen code here. Run executes main and shows what it prints.
-// Oxigen runs aren't traced, so there's no step-through: print what you
-// want to see.
+  oxigen: `// Write your Oxigen code here. Run executes main, shows what it prints,
+// and records the first 1000 steps to play through.
 
 struct ListNode {
     val <generic>
@@ -6636,12 +6635,12 @@ async function runSandboxCode() {
 
     const result = await sandboxState.animator.executeCode(code, sandboxState.language);
 
-    if (result.success && sandboxState.language === 'oxigen') {
+    if (result.success && sandboxState.language === 'oxigen' && !result.stepCount) {
       outputEl.textContent = result.output || '(no output)';
-      stateEl.textContent = "Done. Oxigen runs aren't traced, so there are no steps to play; the output is below.";
-      structuresEl.textContent = 'Not traced for Oxigen';
+      stateEl.textContent = "Done. This run couldn't be traced, so there are no steps to play; the output is below.";
+      structuresEl.textContent = 'Not traced';
       const canvas = document.getElementById('sandbox-canvas');
-      if (canvas) canvas.innerHTML = '<div class="sandbox-empty">Step-through visualization is available for Python code.</div>';
+      if (canvas) canvas.innerHTML = '<div class="sandbox-empty">No steps were recorded for this run.</div>';
     } else if (result.success) {
       outputEl.textContent = result.output || '(no output)';
       stateEl.textContent = `Execution complete. ${result.stepCount} steps captured. Use controls to step through.`;
@@ -8369,7 +8368,7 @@ async function runPracticeCode() {
       renderPracticeVisualization(result.steps, code);
       html += `<div class="viz-note">Step through the run in the Visualize tab${result.truncated ? ' (the first steps are recorded)' : ''}.</div>`;
     } else if (practiceState.language === 'oxigen' && !result.error) {
-      html += `<div class="test-note">Oxigen runs aren't traced, so there's no step-through. Print values to see what your code does.</div>`;
+      html += `<div class="test-note">This run couldn't be traced, so there's no step-through. A top-level name shared with the judge's harness (such as build_list or args) prevents tracing; print values to see what your code does.</div>`;
     }
 
     updateProblemProgress(problem.id, { attempted: true });

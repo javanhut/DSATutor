@@ -483,6 +483,47 @@ func TestOxigenNameErrors(t *testing.T) {
 	}
 }
 
+// TestOxigenTrace checks that Run records steps for the learner's lines only,
+// with structures drawn, and that a name clash with the harness skips the
+// trace without changing the verdict.
+func TestOxigenTrace(t *testing.T) {
+	requireOxigen(t)
+	p := problemByID(t, "reverse-linked-list")
+	code := oxigenSolutions["reverse-linked-list"]
+	res, err := Run(p, code, &p.TestCases[0], Options{Trace: true, Language: "oxigen"})
+	if err != nil || !res.Passed {
+		t.Fatalf("traced run: err %v, passed %v, error %s", err, res.Passed, res.Error)
+	}
+	if len(res.Steps) == 0 {
+		t.Fatal("no steps recorded")
+	}
+	lines, lists := strings.Count(code, "\n")+1, 0
+	for _, s := range res.Steps {
+		if s.LineNum < 1 || s.LineNum > lines {
+			t.Errorf("step on line %d, outside the learner's %d lines", s.LineNum, lines)
+		}
+		for _, st := range s.Structures {
+			if st.Type == "linked_list" {
+				lists++
+			}
+		}
+	}
+	if lists == 0 {
+		t.Error("no linked_list structure detected")
+	}
+
+	clash := code + "\nfun build_list(values) {\n    give None\n}\n"
+	res, err = Run(p, clash, &p.TestCases[0], Options{Trace: true, Language: "oxigen"})
+	if err != nil || !res.Passed || len(res.Steps) != 0 {
+		t.Errorf("clashing name: err %v, passed %v, %d steps; want a pass with no steps", err, res.Passed, len(res.Steps))
+	}
+
+	resp, err := sandbox.Execute(sandbox.ExecuteRequest{Code: "main {\n    xs := [3, 1, 2]\n    i := 1\n}\n", Language: "oxigen"})
+	if err != nil || !resp.Success || len(resp.Steps) == 0 {
+		t.Errorf("sandbox run: err %v, success %v, %d steps", err, resp.Success, len(resp.Steps))
+	}
+}
+
 func TestValidateOxigenCode(t *testing.T) {
 	ok := []string{
 		"introduce math\nfun f() { give math.sqrt(4) }",

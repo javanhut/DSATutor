@@ -57,7 +57,7 @@ The course is built on well-replicated learning research; see
   visible and hidden tests, including linked-list, tree, graph and
   class-design problems
 - **Execution visualization**: any run can be replayed line by line with variables and data structures
-- **Sandbox**: free-form Python with the same visualizer, or Oxigen (output only)
+- **Sandbox**: free-form Python with the same visualizer, or Oxigen
 
 ## Available Animators
 
@@ -127,7 +127,7 @@ DSATutor/
 │   ├── chapter/            # Curriculum: chapter.go (model), templates.go (order), chNN_*.go (one per chapter)
 │   ├── practice/           # Problems (problems_*.go), categories, loader
 │   ├── judge/              # Runs code against a problem's tests and decides pass/fail
-│   ├── sandbox/            # Code execution: tracer.py, harness.py (Python), oxigen.go, harness_lib.oxi (Oxigen), security checks
+│   ├── sandbox/            # Code execution: tracer.py, harness.py (Python), oxigen.go, harness_lib.oxi, oxitrace.py (Oxigen), security checks
 │   ├── tts/                # Lesson narration: Piper worker (speaker.py) behind /api/tts
 │   ├── tutor/              # Optional AI tutor: Ollama chat, speech-to-text, context-aware prompts
 │   ├── contentcheck/       # Tests that hold content to docs/pedagogy.md
