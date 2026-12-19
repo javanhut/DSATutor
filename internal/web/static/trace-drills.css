@@ -103,7 +103,7 @@
 .trace-tree line.ghost { stroke: var(--accent-2); stroke-dasharray: 5 4; }
 .trace-tree .tnode circle { fill: var(--panel); stroke: var(--text-dim); stroke-width: 1.5; transition: fill 120ms ease, stroke 120ms ease; }
 .trace-tree .tnode text { font-family: var(--mono); font-size: 14px; text-anchor: middle; fill: var(--text); pointer-events: none; }
-.trace-tree .tnode text.badge { font-size: 11px; text-anchor: start; fill: var(--mark); font-weight: 600; }
+.trace-tree .tnode text.badge { font-size: var(--fs-xs); text-anchor: start; fill: var(--mark); font-weight: 600; }
 .trace-tree .tnode.clickable { cursor: pointer; }
 .trace-tree .tnode.clickable:hover circle,
 .trace-tree .tnode.clickable:focus circle { stroke: var(--accent); stroke-width: 2.5; }
@@ -172,12 +172,12 @@
 .trace-tree .edges path { stroke: var(--border-light); stroke-width: 2; }
 .trace-tree .edges line.hot { stroke: var(--mark); stroke-width: 3; }
 .trace-tree .weight circle { fill: var(--panel); stroke: var(--border); }
-.trace-tree .weight text { font-family: var(--mono); font-size: 11px; text-anchor: middle; fill: var(--text-dim); }
-.trace-tree text.dist { font-family: var(--mono); font-size: 11px; text-anchor: middle; fill: var(--accent-2); font-weight: 600; }
+.trace-tree .weight text { font-family: var(--mono); font-size: var(--fs-xs); text-anchor: middle; fill: var(--text-dim); }
+.trace-tree text.dist { font-family: var(--mono); font-size: var(--fs-xs); text-anchor: middle; fill: var(--accent-2); font-weight: 600; }
 .trace-tree text.ptr { font-family: var(--mono); font-size: 12px; text-anchor: middle; fill: var(--mark); font-weight: 600; }
 .trace-tree .tnode circle.sentinel { stroke-dasharray: 3 3; fill: var(--panel-alt); }
-.trace-tree .tnode circle.sentinel + text { font-size: 10px; fill: var(--text-dim); }
-.trace-seq b i, .trace-held b i { font-style: normal; font-size: 11px; color: var(--mark); margin-right: 4px; }
+.trace-tree .tnode circle.sentinel + text { font-size: var(--fs-xs); fill: var(--text-dim); }
+.trace-seq b i, .trace-held b i { font-style: normal; font-size: var(--fs-xs); color: var(--mark); margin-right: 4px; }
 .trace-adj { margin: 0 0 12px; font-size: 13px; }
 .trace-adj summary { cursor: pointer; color: var(--text-dim); margin-bottom: 6px; }
 .trace-adj table { border-collapse: collapse; font-family: var(--mono); }
@@ -190,7 +190,7 @@
 .trace-tree .heap-cell.held rect { stroke: var(--warning); stroke-width: 2; stroke-dasharray: 4 3; }
 .trace-tree .heap-cell.current rect { stroke: var(--mark); stroke-width: 2.5; }
 .trace-tree .heap-cell.picked rect { fill: rgba(var(--accent-rgb), 0.16); }
-.trace-tree text.idx { font-family: var(--mono); font-size: 10px; text-anchor: middle; fill: var(--text-dim); }
+.trace-tree text.idx { font-family: var(--mono); font-size: var(--fs-xs); text-anchor: middle; fill: var(--text-dim); }
 .trace-tree .tnode circle.end-ring { fill: none !important; stroke-width: 1.2; }
 .trace-aside, .trace-ops { margin: 0 0 12px; font-size: 13px; color: var(--text-dim); line-height: 1.9; }
 .trace-aside code, .trace-ops code { font-family: var(--mono); background: var(--panel-alt); border-radius: 4px; padding: 1px 5px; color: var(--text); white-space: nowrap; }
@@ -200,7 +200,7 @@
 .trace-tree .trace-window { fill: rgba(var(--accent-rgb), 0.10); stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 5 4; }
 .trace-tree .acell rect { fill: var(--panel); stroke: var(--text-dim); stroke-width: 1.5; transition: fill 120ms ease, stroke 120ms ease; }
 .trace-tree .acell.end rect { stroke-dasharray: 3 3; fill: var(--panel-alt); }
-.trace-tree .acell.end text { font-size: 11px; fill: var(--text-dim); }
+.trace-tree .acell.end text { font-size: var(--fs-xs); fill: var(--text-dim); }
 .trace-tree .acell.clickable:hover rect, .trace-tree .acell.clickable:focus rect { stroke: var(--accent); stroke-width: 2.5; }
 .trace-tree .acell.picked rect { fill: rgba(var(--accent-rgb), 0.16); stroke: var(--accent); }
 .trace-tree .acell.held rect { stroke: var(--warning); stroke-width: 2.5; stroke-dasharray: 4 3; }
@@ -212,9 +212,9 @@
 /* Boards, interval bars and sweep lines */
 .trace-tree .gcell.dark rect { fill: var(--panel-alt); }
 .trace-tree .gcell text { font-size: 24px; fill: var(--mark); }
-.trace-tree .gcell text.badge { font-size: 11px; fill: var(--mark); }
+.trace-tree .gcell text.badge { font-size: var(--fs-xs); fill: var(--mark); }
 .trace-tree .ibar rect { fill: rgba(var(--accent-rgb), 0.10); }
-.trace-tree .ibar text.ilabel { font-size: 11px; text-anchor: start; fill: var(--text-dim); }
+.trace-tree .ibar text.ilabel { font-size: var(--fs-xs); text-anchor: start; fill: var(--text-dim); }
 .trace-tree line.grid { stroke: var(--border); stroke-width: 1; opacity: 0.5; }
 .trace-tree line.sweep { stroke: var(--mark); stroke-width: 2; stroke-dasharray: 5 3; }
 

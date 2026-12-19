@@ -498,7 +498,7 @@ func checkChapter(t *testing.T, ch chapter.Chapter, animations map[string]bool) 
 	}
 }
 
-var registryRe = regexp.MustCompile(`animationRegistry\['([^']+)'\]`)
+var registryRe = regexp.MustCompile(`animationRegistry\[['"]([^'"]+)['"]\]`)
 var fullPageRe = regexp.MustCompile(`const fullPageTopics = \[([^\]]*)\]`)
 
 func registeredAnimations(t *testing.T) map[string]bool {

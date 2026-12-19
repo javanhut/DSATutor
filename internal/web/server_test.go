@@ -1,6 +1,7 @@
 package web
 
 import (
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -57,5 +58,34 @@ func TestCrossOriginPosts(t *testing.T) {
 		if blocked := rec.Code == http.StatusForbidden; blocked != c.blocked {
 			t.Errorf("POST %s from %q = %d, want blocked=%v", c.path, c.site, rec.Code, c.blocked)
 		}
+	}
+}
+
+// A second copy of the app must start on a free port of the same host, and
+// leave the copy already running alone.
+func TestListenFallsBackWhenPortIsTaken(t *testing.T) {
+	first, err := listen("127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+	second, err := listen(first.Addr().String())
+	if err != nil {
+		t.Fatalf("occupied port: %v", err)
+	}
+	defer second.Close()
+	if second.Addr().String() == first.Addr().String() {
+		t.Error("both listeners report the same address")
+	}
+	if ip := second.Addr().(*net.TCPAddr).IP; !ip.IsLoopback() {
+		t.Errorf("fallback listens on %s, want loopback only", ip)
+	}
+}
+
+// Only an occupied port falls back; a bad address is an error.
+func TestListenRejectsBadAddress(t *testing.T) {
+	if l, err := listen("https://127.0.0.1:8080"); err == nil {
+		l.Close()
+		t.Error("an address with a scheme should fail")
 	}
 }

@@ -189,7 +189,7 @@
       if (view.tts !== had && view.active) render();
     });
     render();
-    root.scrollIntoView({ block: 'start' });
+    placeView('teachme');
   }
 
   // hide puts the view away. restore brings back the chapter or home page;
@@ -204,6 +204,7 @@
     if (restore) {
       const current = typeof state !== 'undefined' && state.current;
       document.getElementById(current ? 'detail' : 'detail-empty')?.classList.remove('hidden');
+      placeView('lesson', true);
     }
   }
 

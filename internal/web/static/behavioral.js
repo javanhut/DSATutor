@@ -76,7 +76,7 @@
     toggle.classList.add('active');
     view.active = true;
     render();
-    root.scrollIntoView({ block: 'start' });
+    placeView('leadership');
     if (!view.bank) {
       try { view.bank = await (await fetch('/api/tutor/behavioral/questions')).json(); } catch (e) { view.bank = { themes: [], questions: [], error: e.message }; }
       if (view.active) render();
@@ -95,6 +95,7 @@
     if (restore) {
       const current = typeof state !== 'undefined' && state.current;
       $(current ? 'detail' : 'detail-empty')?.classList.remove('hidden');
+      placeView('lesson', true);
     }
   }
 

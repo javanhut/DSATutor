@@ -358,6 +358,9 @@ func requireOxigen(t *testing.T) {
 	if !sandbox.OxigenAvailable() {
 		t.Skip("oxigen is not installed")
 	}
+	if problem := sandbox.OxigenProblem(); problem != "" {
+		t.Fatal(problem)
+	}
 }
 
 func problemByID(t *testing.T, id string) *practice.Problem {

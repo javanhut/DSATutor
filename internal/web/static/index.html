@@ -43,11 +43,12 @@
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
         <a class="wordmark" href="/">DSA Tutor</a>
+        <button id="course-menu" aria-expanded="false" aria-controls="chapters course-tools">Chapters &amp; tools</button>
         <p class="sidebar-tagline">Data structures and algorithms, one pattern at a time</p>
       </div>
       <div class="sidebar-label">Chapters</div>
       <nav class="sidebar-nav" id="chapters" aria-label="Chapters"></nav>
-      <div class="sidebar-footer">
+      <div class="sidebar-footer" id="course-tools">
         <button id="practice-toggle" class="sidebar-btn" title="Practice problems">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>
           <span class="btn-text">Practice</span>
@@ -500,7 +501,7 @@
         <header class="content-header">
           <div class="header-info">
             <span class="chapter-badge" id="detail-slug"></span>
-            <h1 id="detail-title"></h1>
+            <h1 id="detail-title" tabindex="-1"></h1>
           </div>
           <div class="header-controls">
             <div class="control-group">
@@ -519,6 +520,12 @@
 
         <!-- Chapter Content - Tutorial-First Layout -->
         <div class="chapter-content">
+          <nav class="lesson-nav" aria-label="Lesson sections">
+            <label for="lesson-jump">In this lesson</label>
+            <select id="lesson-jump"></select>
+            <button id="section-prev" aria-label="Previous section" title="Previous section">↑</button>
+            <button id="section-next" aria-label="Next section" title="Next section">↓</button>
+          </nav>
           <!-- Topic-specific full page content (hidden by default) -->
           <div id="topic-full-page" class="topic-full-page hidden">
             <!-- Full-page topic content rendered here by specific visualizers -->

@@ -38,7 +38,7 @@
 
 .hs-panel-title {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-dim);
@@ -75,7 +75,7 @@
 }
 
 .hs-tick {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   fill: var(--text-dim);
 }
 
@@ -91,7 +91,7 @@
 }
 
 .hs-bar-label {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   pointer-events: none;
 }
@@ -137,7 +137,7 @@
 }
 
 .hs-sweep-label {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   fill: var(--mark);
 }
@@ -230,7 +230,7 @@
 }
 
 .hs-node-trip {
-  font-size: 10px;
+  font-size: var(--fs-xs);
   fill: var(--text-dim);
 }
 
