@@ -1,7 +1,29 @@
 // Chapter 9, Binary Trees and BSTs. See docs/lesson-games.md.
 (() => {
   "use strict";
-  const { int, pick, shuffle, distinct, cells, picks, chips, tree, ask, code } = LessonGames.kit;
+  const { int, pick, shuffle, distinct, cells, picks, chips, ask, code } = LessonGames.kit;
+
+  // Phones show about three quarters of a board's width, so keep nodes inside it.
+  const graph = (o) => LessonGames.kit.graph({ ...o, nodes: o.nodes.map((n) => ({ ...n, x: 4 + n.x * 0.72 })) });
+
+  // Same layout as the kit's tree(), drawn through the narrower graph().
+  function tree(values, opts = {}) {
+    const at = (o, ...a) => (typeof o === "function" ? o(...a) : o) || "";
+    const depth = Math.floor(Math.log2(Math.max(1, values.length))) + 1;
+    const nodes = [];
+    const edges = [];
+    values.forEach((v, i) => {
+      if (v === null || v === undefined) return;
+      const level = Math.floor(Math.log2(i + 1));
+      const first = 2 ** level - 1;
+      nodes.push({
+        id: i, label: opts.label ? at(opts.label, i) : v, cls: at(opts.cls, i), move: at(opts.move, i), note: opts.note ? opts.note(i) : "",
+        x: ((i - first + 0.5) / 2 ** level) * 100, y: depth === 1 ? 50 : (level / (depth - 1)) * 100,
+      });
+      if (i) edges.push({ a: (i - 1) >> 1, b: i, cls: at(opts.edgeCls, i) });
+    });
+    return graph({ nodes, edges, height: opts.height || 60 + depth * 62 });
+  }
 
   const bad = (say) => ({ ok: false, say });
   const sorted = (list) => [...list].sort((a, b) => a - b);
@@ -89,6 +111,11 @@
   }
   const orders = {
     id: "orders",
+    intro: {
+      problem: "A binary tree has nodes with up to two children. A program visits every node by calling itself on the left child, the right child, and doing `visit` on the node.",
+      job: "Read the code to see when `visit` happens. Click the nodes in the order they get visited.",
+      why: "Different orders suit different jobs: copying a tree, listing sorted values, or clearing from the bottom up.",
+    },
     title: "Visit order",
     goal: "Click the nodes in the order this code visits them.",
     takeaway: "Visit first is **preorder**, between the calls is **inorder**, last is **postorder**. On a BST, inorder comes out sorted.",
@@ -136,6 +163,11 @@
   };
   const heights = {
     id: "heights",
+    intro: {
+      problem: "A node's height is the number of nodes on the longest path from it down to a leaf. An empty side counts as 0.",
+      job: "Fill in heights from the leaves up: click a node whose children are done, then type its height.",
+      why: "Many tree problems come down to asking each child a question and combining the answers.",
+    },
     title: "Report upward",
     goal: "Fill in every node's height, leaves first.",
     takeaway: "A node needs only its children's heights. It reports `1 + max(left, right)` up, and an empty side counts 0.",
@@ -198,6 +230,11 @@
   }
   const diameter = {
     id: "diameter",
+    intro: {
+      problem: "The diameter is the longest path between any two nodes. The small number above each node is its height.",
+      job: "Click the node where the longest path turns, with one arm down each side.",
+      why: "The longest path does not have to pass through the root, so looking only at the root gives wrong answers.",
+    },
     title: "Where the path bends",
     goal: "Find the node where the longest path bends.",
     takeaway: "A node reports its height upward, but the best path through it is left height plus right height. Track that globally.",
@@ -250,6 +287,11 @@ def height(node):
   // ---- 4. BFS by levels --------------------------------------------------------------
   const bfs = {
     id: "bfs",
+    intro: {
+      problem: "Breadth-first search lists a tree one level at a time. A queue holds the waiting nodes: new ones join the back, and you take from the front.",
+      job: "Pop nodes into the current level, then close the level when it is complete.",
+      why: "Level order answers questions about rows, depth, and which node is closest to the root.",
+    },
     title: "Queue the levels",
     goal: "List the tree one level at a time using a queue.",
     takeaway: "A queue serves the oldest node first, so levels stay in order. Snapshot the queue's length to know where a level ends.",
@@ -306,6 +348,11 @@ while queue:
   }
   const search = {
     id: "search",
+    intro: {
+      problem: "In a binary search tree, everything left of a node is smaller and everything right is bigger. Values stay hidden until you click a node to look inside.",
+      job: "Find the target by looking at as few nodes as you can. If it is not stored, say so.",
+      why: "This is binary search on a tree: even a huge tree takes only a few looks.",
+    },
     title: "Higher or lower",
     goal: "Find the target. Values stay hidden until you look.",
     takeaway: "Each comparison throws away a whole subtree. Search costs the height of the tree, not its size.",
@@ -330,10 +377,10 @@ return node`,
           if (!deep.length && tries < 400) continue;
           target = pick(rng, deep);
         }
-        return { vals, target, probed: [], found: false, absent: !vals.includes(target), over: false };
+        return { vals, target, probed: [], found: false, absent: !vals.includes(target), over: false, waste: 0 };
       }
     },
-    prompt: (s) => `Find **${s.target}**, or show it isn't there. Click a node to look inside.`,
+    prompt: (s) => `Find **${s.target}**, or show it isn't there. Click a node to look inside. A second wasted look ends the round.`,
     view(s) {
       return (
         tree(trim(s.vals), {
@@ -341,7 +388,7 @@ return node`,
           cls: (i) => (s.probed.includes(i) ? (s.vals[i] === s.target ? "is-good" : "is-on") : ruledOut(s, i) >= 0 ? "is-dim" : ""),
           move: (i) => !s.over && reachable(s, i) && !s.probed.includes(i) && `probe:${i}`,
         }) +
-        chips({ Target: s.target, Probes: s.probed.length }) +
+        chips({ Target: s.target, Probes: s.probed.length, "Wasted looks": s.waste }) +
         (s.over ? "" : picks([{ label: "It's not in the tree", move: "absent" }]))
       );
     },
@@ -358,7 +405,11 @@ return node`,
       const i = Number(move.split(":")[1]);
       if (!reachable(s, i)) return bad("You can only reach a node through its parent.");
       const out = ruledOut(s, i);
-      if (out >= 0) return bad(`${s.vals[out]} is ${s.target < s.vals[out] ? "bigger" : "smaller"} than ${s.target}, so that whole side is ruled out.`);
+      if (out >= 0) {
+        s.waste++;
+        const say = `${s.vals[out]} is ${s.target < s.vals[out] ? "bigger" : "smaller"} than ${s.target}, so that whole side is ruled out.`;
+        return s.waste > 1 ? { ok: false, reset: true, say: `${say} Two wasted looks.` } : bad(say);
+      }
       s.probed.push(i);
       const v = s.vals[i];
       if (v === s.target) {
@@ -386,6 +437,11 @@ return node`,
   }
   const insert = {
     id: "insert",
+    intro: {
+      problem: "A binary search tree keeps smaller values on the left and bigger on the right. A + circle is an empty slot where a node could hang.",
+      job: "For each new value, click the one slot where it belongs.",
+      why: "Adding values this way keeps the tree searchable without rebuilding it.",
+    },
     title: "Find the gap",
     goal: "Insert each new value into the one gap where search would look for it.",
     takeaway: "Insert is a failed search. Walk down comparing, and the empty slot you fall into is where the value lives.",
@@ -467,6 +523,11 @@ return node`,
   }
   const badBst = {
     id: "badbst",
+    intro: {
+      problem: "In a valid binary search tree, smaller values sit to the left of a node and bigger values to the right. This tree has one node out of place.",
+      job: "Click the node that makes the tree invalid.",
+      why: "A tree that looks fine at a glance can still fail searches. Validating one properly is a classic interview problem.",
+    },
     title: "Break the BST",
     goal: "Click the node that makes this an invalid BST.",
     takeaway: "Each node must fit the range set by all its ancestors, not just its parent. Pass bounds down.",
@@ -530,6 +591,11 @@ return node`,
   const sumDepth = (a) => a.reduce((t, v, i) => t + (has(a, i) ? lvl(i) : 0), 0);
   const reroot = {
     id: "reroot",
+    intro: {
+      problem: "Each circle shows its subtree size. The number above is the total distance from that node to every other node, if it were the root.",
+      job: "The top node's total is given. Pick a node below a finished one and type its total.",
+      why: "Recomputing every root from scratch takes about n times n steps. Moving the root one edge at a time takes n.",
+    },
     title: "Slide the root",
     goal: "Move the root down one edge at a time. Update the total distance.",
     takeaway: "Across one edge only two groups change: the subtree gets closer, everyone else farther. That is an O(1) fix per move.",
@@ -612,7 +678,7 @@ return node`,
       {
         check: 0,
         q: "Return the average of the values on each level, top to bottom. Which pattern?",
-        picks: ["Sliding window over the preorder list", "BFS by levels: snapshot the queue length, sum that many nodes", "Binary search on the inorder list", "Two pointers over the level-order array"],
+        picks: ["A sliding window over the preorder list of values", "BFS by levels, summing len(queue) nodes each pass", "Binary search on the inorder list of node values", "Two pointers moving through the level-order array"],
         answer: 1,
         why: "Only the `len(queue)` snapshot says where one level ends.",
         miss: { 0: "A window can't tell where a level ends.", 2: "Inorder values don't carry level boundaries." },
@@ -620,7 +686,7 @@ return node`,
       {
         check: 1,
         q: "A recursive DFS on a chain of 10,000 nodes. Frames at the deepest point?",
-        picks: ["About 14", "About 10,000, one per node on the path", "2", "20,000"],
+        picks: ["About 14, since the tree has 10,000 nodes", "About 10,000, one per node on the path", "Just 2, one per child of the root", "About 20,000, one per edge in both directions"],
         answer: 1,
         why: "The stack holds the current root-to-leaf path. A chain has height n, so Python's limit bites.",
         miss: { 0: "log n only holds for balanced trees." },
@@ -644,7 +710,7 @@ return node`,
       {
         check: 4,
         q: "`maxDepth(node)` returns what to its parent?",
-        picks: ["1 + the larger child depth, with 0 for an empty tree", "The depth of the deepest leaf's value", "The sum of both child depths", "Nothing: it updates a global"],
+        picks: ["1 + the larger child depth; 0 if empty", "The depth of the deepest leaf's stored value", "The sum of both child depths, plus one", "Nothing: it only updates a global counter"],
         answer: 0,
         why: "The parent needs a height. The base case is None: 0.",
         miss: { 2: "That is the path through the node. Diameter tracks it, but doesn't report it." },
@@ -652,7 +718,7 @@ return node`,
       {
         check: 5,
         q: "Level-order BFS without `size = len(queue)`. What goes wrong?",
-        picks: ["Nothing: the queue keeps levels apart", "You can't tell where a level ends: children join the same queue", "It turns into DFS", "It becomes O(n^2)"],
+        picks: ["Nothing: the queue already keeps the levels apart by itself", "You can't tell where one level ends and the next begins", "It quietly turns into DFS and visits nodes in a new order", "It becomes O(n^2) because levels are scanned again"],
         answer: 1,
         why: "Children of this level join the back while you pop. The snapshot marks the boundary.",
         miss: { 2: "It's still a queue, so still breadth-first." },
@@ -660,7 +726,7 @@ return node`,
       {
         check: 6,
         q: "Root moves from p to its child c. Which nodes get one step closer?",
-        picks: ["Only c", "The size[c] nodes in c's subtree", "The n - size[c] nodes outside it", "Every node except p"],
+        picks: ["Only c itself, the node the root moved to", "The size[c] nodes in c's subtree", "The n - size[c] nodes outside it", "Every node except the old root p"],
         answer: 1,
         why: "Their paths to p went through c. Everyone outside now crosses the edge, one step farther.",
         miss: { 2: "That's reversed: the outside nodes get farther." },

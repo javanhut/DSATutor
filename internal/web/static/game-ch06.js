@@ -9,6 +9,11 @@
   // ---- 1. Guess within a budget --------------------------------------------
   const guess = {
     id: "guess",
+    intro: {
+      problem: "A number is hidden in a sorted row. Each look tells you only whether the hidden number is higher, lower, or right here.",
+      job: "Find it before you run out of looks. Click a cell, or in the last round type a guess.",
+      why: "A million sorted numbers need only about 20 looks this way, not a million.",
+    },
     title: "Guess with a budget",
     goal: "Find the hidden number in as few looks as the budget allows.",
     takeaway: "Each look should cut what is left in half. Sorted order lets one answer rule out a whole side.",
@@ -78,7 +83,8 @@ return -1`,
         else s.hi = g - 1;
       }
       const say = low ? `${g} is too low. Everything at or below it is out.` : `${g} is too high. Everything at or above it is out.`;
-      if (s.left === 0) return { ok: false, reset: true, say: `Out of looks. ${say} Aim for the middle of what is left.` };
+      const left = s.hi - s.lo + 1;
+      if (left > 2 ** s.left - 1) return { ok: false, reset: true, say: `${say} ${s.left} look${s.left === 1 ? "" : "s"} can't settle ${left} possibilities. Aim for the middle.` };
       return { ok: true, say };
     },
     best: (s) => (s.mode === "ask" ? `guess=${mid2(s.lo, s.hi)}` : `probe:${mid2(s.lo, s.hi)}`),
@@ -98,6 +104,11 @@ return -1`,
   };
   const boundary = {
     id: "boundary",
+    intro: {
+      problem: "A row of cells hides F or T, and every F comes before every T. You see a cell only by looking at it.",
+      job: "Look at as few cells as you can, then type the index of the first T. If there is none, type the row length.",
+      why: "The same search finds the first bad version, the first value over a limit, and much more.",
+    },
     title: "First true",
     goal: "Find where the row first turns T, within the budget.",
     takeaway: "Once the row turns T it stays T, so one look discards a whole side. Keep the T you found: it might be the first.",
@@ -143,7 +154,7 @@ return lo`,
       s.left--;
       const [nlo, nhi] = bounds(s);
       const say = s.known[i] ? `T. Every cell after it is T too. The first T is at ${i} or earlier.` : `F. Every cell before it is F too.`;
-      if (nlo < nhi && s.left === 0) return { ok: false, reset: true, say: `Out of looks. ${say} Look in the middle of the unknown part.` };
+      if (nlo < nhi && nhi - nlo + 1 > 2 ** s.left) return { ok: false, reset: true, say: `${say} ${s.left} look${s.left === 1 ? "" : "s"} can't settle ${nhi - nlo + 1} spots. Look in the middle of the unknown part.` };
       return { ok: true, say };
     },
     best(s) {
@@ -182,6 +193,11 @@ return lo`,
   ];
   const stuck = {
     id: "stuck",
+    intro: {
+      problem: "A search loop moves `lo` and `hi` toward each other, and one line is missing. The wrong choice can make it fail.",
+      job: "Pick the missing line, then run the loop. It must stop with the right answer.",
+      why: "A loop that never ends, or throws away the answer, is the most common binary search bug.",
+    },
     title: "Stuck loop",
     goal: "Choose the update line, then watch the loop run.",
     takeaway: "Throw away only what is proven wrong. `lo = mid` can stall, and `hi = mid - 1` can discard the answer.",
@@ -300,6 +316,11 @@ return lo`,
   };
   const ship = {
     id: "ship",
+    intro: {
+      problem: "Packages must ship in order within a set number of days. A ship carries up to its capacity each day.",
+      job: "Find the smallest capacity that works. Type a capacity to see how many days it needs.",
+      why: "You can search answers that aren't in a list. About 30 tries cover a billion capacities.",
+    },
     title: "Ship capacity",
     goal: "Find the smallest capacity that ships everything in time.",
     takeaway: "If capacity c works, so does any bigger one. That makes the capacities themselves a no, no, yes, yes line to search.",
@@ -355,7 +376,7 @@ while lo < hi:
         s.solved = true;
         return { ok: true, say: `${s.hi} works and ${s.lo} fails. ${s.hi} is the smallest.` };
       }
-      if (s.left === 0) return { ok: false, reset: true, say: `Out of looks. ${say} Halve the range.` };
+      if (s.hi - s.lo > 2 ** s.left) return { ok: false, reset: true, say: `${say} ${s.left} look${s.left === 1 ? "" : "s"} can't settle ${s.hi - s.lo} capacities. Halve the range.` };
       return { ok: true, say };
     },
     best: (s) => `cap=${mid2(s.lo, s.hi)}`,
@@ -374,6 +395,11 @@ while lo < hi:
   };
   const rotated = {
     id: "rotated",
+    intro: {
+      problem: "A sorted row was rotated, so it reads like 4 5 6 7 0 1 2. Cut it in the middle and one half is still in order.",
+      job: "Pick the half that is in order, then say whether the target fits between its ends.",
+      why: "Partly sorted data can still be searched in O(log n).",
+    },
     title: "Rotated array",
     goal: "Find the number in an array that was rotated.",
     takeaway: "Cut anywhere and one half is still in order. Ask that half whether the target fits between its ends.",
@@ -465,9 +491,14 @@ else:                                 # right is in order
   }
   const patience = {
     id: "patience",
+    intro: {
+      problem: "Cards are dealt one by one onto piles. A card goes on the leftmost pile whose top is at least as big, or starts a new pile on the right.",
+      job: "Deal every card by that rule, then type the length of the longest rising chain: numbers in order, each bigger than the last.",
+      why: "This finds the longest rising chain in 100,000 numbers in a fraction of a second.",
+    },
     title: "Patience piles",
-    goal: "Deal the cards, then count the longest rising run.",
-    takeaway: "Pile tops stay sorted, so each card finds its pile by search. The pile count is the length of the longest increasing run.",
+    goal: "Deal the cards, then count the longest rising chain.",
+    takeaway: "Pile tops stay sorted, so each card finds its pile by search. The pile count is the length of the longest rising chain.",
     code: `tails = []
 for x in nums:
     k = bisect.bisect_left(tails, x)
@@ -491,7 +522,7 @@ return len(tails)`,
       }
     },
     prompt(s) {
-      if (s.i >= s.cards.length) return "All cards are dealt. How long is the longest rising run?";
+      if (s.i >= s.cards.length) return "All cards are dealt. How long is the longest rising chain?";
       return `Deal **${s.cards[s.i]}**: onto the leftmost pile whose top is at least as big, or start a new pile.`;
     },
     view(s) {
@@ -499,7 +530,7 @@ return len(tails)`,
       return (
         cells(s.cards, { cls: (i) => (i < s.i ? "is-dim" : i === s.i ? "is-on" : "") }) +
         (s.piles.length ? cells(s.piles.map((p) => p[p.length - 1]), { label: "pile tops", move: (j) => live && `pile:${j}`, tag: (j) => `×${s.piles[j].length}`, key: (j) => `pile${j}` }) : "") +
-        (live ? picks([{ label: "New pile on the right", move: "new" }]) : ask("len", "Longest rising run"))
+        (live ? picks([{ label: "New pile on the right", move: "new" }]) : ask("len", "Longest rising chain"))
       );
     },
     play(s, move) {
@@ -507,15 +538,15 @@ return len(tails)`,
         const v = Number(move.split("=")[1]);
         if (v !== s.piles.length) return { ok: false, say: "Count the piles on the board." };
         s.answered = true;
-        return { ok: true, say: `${v} piles, so a rising run of length ${v}.` };
+        return { ok: true, say: `${v} piles, so a rising chain of length ${v}.` };
       }
       const x = s.cards[s.i];
       const want = dealPile(s.piles, x);
       if (move === "new") {
-        if (want >= 0) return { ok: false, say: want >= 0 && s.piles[want][s.piles[want].length - 1] === x ? `${x} equals a pile top, so it can't extend a strictly rising run. It covers that top.` : `The ${s.piles[want][s.piles[want].length - 1]} pile fits ${x}. A new pile would overcount.` };
+        if (want >= 0) return { ok: false, say: want >= 0 && s.piles[want][s.piles[want].length - 1] === x ? `${x} equals a pile top, so it can't extend a strictly rising chain. It covers that top.` : `The ${s.piles[want][s.piles[want].length - 1]} pile fits ${x}. A new pile would overcount.` };
         s.piles.push([x]);
         s.i++;
-        return { ok: true, say: `${x} beats every top: a longer run.` };
+        return { ok: true, say: `${x} beats every top: a longer chain.` };
       }
       const j = Number(move.split(":")[1]);
       const top = s.piles[j][s.piles[j].length - 1];
@@ -523,7 +554,7 @@ return len(tails)`,
       if (j !== want) return { ok: false, say: `The pile to the left also fits. Skipping it leaves the tops out of order, so search stops working.` };
       s.piles[j].push(x);
       s.i++;
-      return { ok: true, say: `${x} lowers that top. The run length is unchanged.` };
+      return { ok: true, say: `${x} lowers that top. The chain length is unchanged.` };
     },
     best(s) {
       if (s.i >= s.cards.length) return `len=${s.piles.length}`;
@@ -551,6 +582,11 @@ return len(tails)`,
   const BINS = [["exact", "Exact value"], ["first", "First true"], ["answer", "Search the answer"], ["other", "Not binary search"]];
   const dispatch = {
     id: "dispatch",
+    intro: {
+      problem: "Each card is a job. Each box is a kind of search: an exact lookup, a first-true boundary, a search over possible answers, or something else.",
+      job: "Put every card in the box that fits.",
+      why: "Binary search hides in many problems. Choosing the right version avoids its classic bugs.",
+    },
     title: "Which search?",
     goal: "Send each job to the right kind of search.",
     takeaway: "A lookup that may miss: exact. A turning point: first true. A smallest value that works: search the answer.",
@@ -598,7 +634,7 @@ return len(tails)`,
       },
       {
         completion: 1,
-        brief: "Longest run where equal neighbours are allowed. Only the test changes.",
+        brief: "Longest chain where equal numbers are allowed. Only the test changes.",
         decoys: ["tails[mid] >= x", "lo == 0", "tails.insert(0, x)", "tails[mid] = x"],
         takeaway: "Allow equals and the card lands past equal tops: first tail greater than x.",
       },
@@ -611,8 +647,8 @@ return len(tails)`,
       { check: 4, q: "Which loop finds the first index where a monotonic test turns true?", picks: ["`while lo <= hi` with `hi = mid`", "`while lo < hi` with `lo = mid` and `hi = mid - 1`", "`while lo <= hi` with `hi = mid - 1`", "`while lo < hi` with `hi = mid` and `lo = mid + 1`"], answer: 3, why: "A true mid might be the answer, so keep it with `hi = mid`. Mixing templates stalls or skips.", miss: { 0: "`hi = mid` with `<=` spins when lo == hi." } },
       { check: 5, q: "Why is 'can Koko finish at speed k?' valid to binary search?", picks: ["The piles are sorted", "Ceil is always an integer", "If k works, every faster speed works", "The answer is max(piles)"], answer: 2, why: "It flips from no to yes once. The piles themselves are not sorted." },
       { check: 6, q: "Sorted array: find two numbers that add to a target. Best tool?", picks: ["Binary search each partner", "Two pointers from the ends", "Binary search on the answer", "A hash set only"], answer: 1, why: "Two pointers do it in O(n). Binary search per element costs O(n log n).", miss: { 0: "It works, but costs O(n log n)." } },
-      { check: 7, q: "Patience on `[2,5,3,4,1]` ends with tails `[1,3,4]`. What does that tell you?", picks: ["`[1,3,4]` is a longest rising run", "The run length is 3, but `[1,3,4]` isn't a subsequence", "Nothing, the 1 broke the count", "The run ends at 4 and starts at 1"], answer: 1, why: "Only the length is trustworthy. 2,3,4 is a real run; the 1 replaced the 2.", miss: { 0: "1 comes last in the input." } },
-      { check: 8, q: "Patience on `[4,10,4,3,8,9]`, strictly rising. What is the length?", picks: ["2", "5", "3", "4"], answer: 2, why: "tails go [4], [4,10], [4,10], [3,10], [3,8], [3,8,9]. The second 4 only covers the first.", miss: { 3: "That counts the equal 4 as an extension." } },
+      { check: 7, q: "Patience on `[2,5,3,4,1]` ends with tails `[1,3,4]`. What does that tell you?", picks: ["`[1,3,4]` is a longest rising chain", "The chain length is 3, but `[1,3,4]` isn't a real chain", "Nothing, the 1 broke the count", "The chain ends at 4 and starts at 1"], answer: 1, why: "Only the length is trustworthy. 2,3,4 is a real chain; the 1 replaced the 2.", miss: { 0: "1 comes last in the input." } },
+      { check: 8, q: "Patience on `[4,10,4,3,8,9]`, strictly rising chain. What is the length?", picks: ["2", "5", "3", "4"], answer: 2, why: "tails go [4], [4,10], [4,10], [3,10], [3,8], [3,8,9]. The second 4 only covers the first.", miss: { 3: "That counts the equal 4 as an extension." } },
     ],
   });
 })();

@@ -18,6 +18,7 @@ const ids = process.argv.slice(2);
 assert.deepStrictEqual(Object.keys(reasonGames).sort(), ids.length ? ids.sort() : Object.keys(reasonGames).sort());
 
 for (const [id, game] of Object.entries(reasonGames)) {
+  clean(game.how, `${id} how`);
   for (let n = 0; n < 300; n++) {
     const i = JSON.parse(JSON.stringify(game.gen()));
     const at = `${id} ${JSON.stringify(i)}`;

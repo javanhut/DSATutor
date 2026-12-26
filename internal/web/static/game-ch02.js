@@ -6,8 +6,21 @@
   const sortedAsc = (list) => [...list].sort((a, b) => a - b);
 
   // ---- 1. What a shift costs ------------------------------------------------
+  // In order service, with the oldest ticket at the front of a plain list, the
+  // rest can only be afforded if a deque or a reversal fits in the shifts left.
+  const cantFinish = (s) => {
+    const n = s.items.length;
+    if (!s.fifo || s.deque || n <= 1) return false;
+    const descending = s.items.every((v, i) => !i || v < s.items[i - 1]);
+    return !descending && s.left < n;
+  };
   const shift = {
     id: "shift",
+    intro: {
+      problem: "People wait in a line stored as a list. Taking one out of the front makes everyone behind slide forward one place. Each slide is a shift.",
+      job: "Serve the whole line before the shifts run out. Pick which end to serve from.",
+      why: "Hidden shifts make code slow. Knowing which end is cheap avoids them.",
+    },
     title: "Shifting line",
     goal: "Serve everyone without running out of shifts.",
     takeaway: "A list moves every item behind a removal. The end is free, the front costs n. A deque makes both ends free.",
@@ -58,7 +71,9 @@ q.popleft()           # O(1)`,
       const out = spend(cost, "pop(0)");
       if (out) return out;
       s.items.splice(at, 1);
-      return { ok: true, say: cost ? `Ticket ${who} served. ${cost} items slid left.` : `Ticket ${who} served. Nothing else moved.` };
+      const said = cost ? `Ticket ${who} served. ${cost} items slid left.` : `Ticket ${who} served. Nothing else moved.`;
+      if (cantFinish(s)) return { ok: false, reset: true, say: `${said} Only ${s.left} shifts left: not enough to keep serving the front.` };
+      return { ok: true, say: said };
     },
     best(s) {
       if (!s.fifo) return "back";
@@ -76,6 +91,11 @@ q.popleft()           # O(1)`,
   const bucketOf = (k) => k % BUCKETS;
   const buckets = {
     id: "buckets",
+    intro: {
+      problem: "A hash table stores keys in a few buckets. A key's bucket is its remainder after dividing by 5, written key mod 5.",
+      job: "Drag each key to its bucket. Then find a number by opening just one bucket.",
+      why: "Opening one bucket instead of every key is why set and dict lookups are fast.",
+    },
     title: "Buckets",
     goal: "Hash keys into buckets, then find one without searching.",
     takeaway: "Hash the key, and only one bucket can hold it. Keys sharing a bucket is a collision: normal, and still fast on average.",
@@ -159,6 +179,11 @@ q.popleft()           # O(1)`,
   };
   const tally = {
     id: "tally",
+    intro: {
+      problem: "You count how often each letter appears using a dict, which maps a letter to its count. A letter you have not seen has no entry yet.",
+      job: "For each letter, pick the one line of code that updates the tally correctly.",
+      why: "Counting is the base of many fast solutions, such as anagrams and most common word.",
+    },
     title: "Tally",
     goal: "Count every letter with one line of code per step.",
     takeaway: "A new key has no count to add to; an old key must not be reset. `counts.get(x, 0) + 1` covers both.",
@@ -206,6 +231,11 @@ for x in word:
   // ---- 4. Seen so far -------------------------------------------------------
   const seenLevel = {
     id: "seen",
+    intro: {
+      problem: "Find two numbers in a list that add up to the target. Checking every pair is slow. Instead, remember the numbers passed so far.",
+      job: "For each number, type the partner it needs, look it up among earlier numbers, then store it.",
+      why: "One pass with a dict replaces checking every pair.",
+    },
     title: "Seen so far",
     goal: "Find two numbers that add to the target in a single pass.",
     takeaway: "Ask what partner this number needs, look it up among earlier numbers, and only then store it.",
@@ -277,6 +307,11 @@ for i, x in enumerate(nums):
   const firstMisfit = (s) => s.nums.findIndex((v, j) => v !== j + 1);
   const home = {
     id: "home",
+    intro: {
+      problem: "A list of numbers 1 to n can store itself in order: number v belongs in slot v - 1. Some lists have a repeat, a gap or numbers out of range.",
+      job: "At each slot, swap its number home or move on. Then click the first slot with the wrong number.",
+      why: "It finds missing and repeated numbers with no extra memory.",
+    },
     title: "Send it home",
     goal: "Use the list as its own table: put every number in its place.",
     takeaway: "Swap a value to slot v - 1 until its home is taken. Every swap settles a value for good, so it is O(n).",
@@ -312,7 +347,7 @@ for i, x in enumerate(nums):
           cls: (j) => (s.scan ? (j === firstMisfit(s) && s.over ? "is-bad" : s.nums[j] === j + 1 ? "is-good" : "") : j === s.i ? "is-on" : s.nums[j] === j + 1 ? "is-good" : j < s.i ? "is-dim" : ""),
           move: (j) => s.scan && !s.over && `slot:${j}`,
           tag: (j) => (!s.scan && j === s.i ? "i" : ""),
-        }) + (s.scan ? "" : picks([{ label: "Swap it home", move: "swap" }, { label: "Move on", move: "next" }]))
+        }) + (s.scan || s.over ? "" : picks([{ label: "Swap it home", move: "swap" }, { label: "Move on", move: "next" }]))
       );
     },
     play(s, move) {
@@ -354,13 +389,13 @@ for i, x in enumerate(nums):
     ["Return the first value that repeats", "set", "Remember what you passed, stop at the first hit."],
     ["Is this ID on the blocked list?", "set", "Presence is the whole question."],
     ["Which word appears most often?", "count", "How many: that is a count."],
-    ["Do two words use the same letters?", "count", "Equal count tables."],
+    ["Can this note be built from magazine letters?", "count", "Count what you have, then spend it."],
     ["Does any value appear 3 or more times?", "count", "A set can't tell a second copy from a third."],
     ["Return the positions of two numbers that hit the target", "index", "You must return where, so store positions."],
     ["Where did this value last appear?", "index", "Value to position."],
     ["For each value, how far back was its previous copy?", "index", "Positions are the answer."],
     ["Smallest difference between any two values", "sort", "Nearest is an ordered question. A hash only matches exactly."],
-    ["Closest value to 50 in an unsorted list", "sort", "Hashes can't find nearest."],
+    ["Find the two closest ages among 10^5 people", "sort", "Hashes can't find nearest. Neighbours in order can."],
     ["Is any value within 2 of another value?", "sort", "Neighbours in sorted order are the candidates."],
   ];
   const STORES = [["set", "Set"], ["count", "Dict of counts"], ["index", "Dict of positions"], ["sort", "Sort instead"]];
@@ -372,6 +407,11 @@ for i, x in enumerate(nums):
   };
   const stores = {
     id: "stores",
+    intro: {
+      problem: "Each card is a question about a list. Each box is a way to answer it: a set, counts, positions, or sorting first.",
+      job: "Drag each question to the structure that answers it.",
+      why: "Picking the right structure is most of the solution.",
+    },
     title: "Pick the store",
     goal: "Give each question the structure that answers it.",
     takeaway: "Seen or not: set. How many: counts. Where: positions. Nearest: sort, because a hash only finds exact matches.",

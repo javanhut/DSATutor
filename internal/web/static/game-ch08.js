@@ -3,6 +3,9 @@
   "use strict";
   const { int, pick, shuffle, distinct, cells, picks, chips, box, bin, code, ask } = LessonGames.kit;
 
+  // Phones show about three quarters of a board's width, so keep nodes inside it.
+  const graph = (o) => LessonGames.kit.graph({ ...o, nodes: o.nodes.map((n) => ({ ...n, x: 4 + n.x * 0.72 })) });
+
   const bad = (say) => ({ ok: false, say });
   const sorted = (list) => [...list].sort((a, b) => a - b);
 
@@ -33,6 +36,11 @@
       goal: (n) => `fib(${n}) must give ${fibv(n)}.`,
     },
   ];
+  const WRONG = {
+    "0:n == 1": "It stops at 1 and returns 0, so the 1 itself is never added.",
+    "1:n == 1": "It stops at 1 before printing it.",
+    "2:n < 1": "fib(1) is not a base case, so it calls fib(0) + fib(-1), and fib(-1) gives -1.",
+  };
   const fibv = (n) => (n < 2 ? n : fibv(n - 1) + fibv(n - 2));
   const CONDS = {
     "n == 0": (n) => n === 0, "n <= 0": (n) => n <= 0, "n == 1": (n) => n === 1, "n == 10": (n) => n === 10,
@@ -79,6 +87,11 @@
 
   const base = {
     id: "base",
+    intro: {
+      problem: "A recursive function calls itself on a smaller input. The code has a blank: the condition that makes it stop calling and answer directly.",
+      job: "Pick the condition, then watch the calls pile up. It must stop, and give the right answer.",
+      why: "A function with no working stopping point calls itself until Python crashes.",
+    },
     title: "Stop the fall",
     goal: "Pick the base case that ends the recursion with the right answer.",
     takeaway: "A base case must catch every path the input can take. Too narrow and it overflows; too early and the answer is wrong.",
@@ -101,7 +114,7 @@
         code(src) +
         (s.chosen === null
           ? picks(s.opts.map((o, i) => ({ label: o, code: true, move: `base:${i}` })))
-          : bin("Call stack, newest on top", `<div style="display:flex;flex-direction:column-reverse;gap:4px;align-items:center">${s.film[s.t].map((f, i, all) => box(f, { cls: i === all.length - 1 ? "is-on" : "" })).join("") || "&nbsp;"}</div>`) +
+          : bin("Call stack, newest on top", `<div style="display:flex;flex-direction:column-reverse;gap:4px;align-items:center">${s.film[s.t].map((f, i, all) => box(f, { cls: i === all.length - 1 ? "is-on" : "", style: "flex:none" })).join("") || "&nbsp;"}</div>`) +
             (end ? chips({ Result: s.text }) : ""))
       );
     },
@@ -119,8 +132,8 @@
     },
     after(s) {
       const c = s.opts[s.chosen];
-      if (s.crash) return `\`${c}\` never becomes true on the way down: n skips past it. The stack hit its limit.`;
-      if (!s.ok) return `It stops, but the answer is wrong (${s.text}). \`${c}\` stops before the last real item is handled.`;
+      if (s.crash) return `\`${c}\` is never true for some value n reaches, so the calls never stop. The stack hit its limit.`;
+      if (!s.ok) return `It stops, but the answer is wrong (${s.text}). ${WRONG[`${s.kind}:${c}`] || "It stops at the wrong place."}`;
       return `\`${c}\` catches every n that can arrive. Result: ${s.text}.`;
     },
     lost: (s) => !s.ok,
@@ -159,6 +172,11 @@
   };
   const stackRun = {
     id: "stack",
+    intro: {
+      problem: "Every call gets its own frame, a box holding its input. Frames pile up, newest on top, while calls wait for answers.",
+      job: "Push a call when the top frame needs another answer. Type its return value once it has all it needs.",
+      why: "Reading the stack of waiting calls is how you debug recursion: it shows what waits and what comes back.",
+    },
     title: "Run the stack",
     goal: "Play the computer: push the calls, then send answers back up.",
     takeaway: "Calls pile up until the base case answers. Then each frame finishes in reverse order, using what came back.",
@@ -172,7 +190,7 @@
       const K = STACKS[s.kind];
       const frames = s.stack.map((f, i) => {
         const b = K.isBase(s, f.n);
-        return box(`f(${f.n}) = ${b ? "base case" : K.expr(s, f.n, f.got)}`, { cls: `wide${i === s.stack.length - 1 ? " is-on" : ""}`, key: `fr${i}-${f.n}` });
+        return box(`f(${f.n}) = ${b ? "base case" : K.expr(s, f.n, f.got)}`, { cls: `wide${i === s.stack.length - 1 ? " is-on" : ""}`, key: `fr${i}-${f.n}`, style: "flex:none" });
       });
       return (
         code(K.src(s)) +
@@ -236,6 +254,11 @@
   }
   const contract = {
     id: "contract",
+    intro: {
+      problem: "A recursive function promises what each call returns. Every function here has exactly one line that breaks its promise.",
+      job: "Click the one broken line.",
+      why: "Most recursion bugs hide in the stopping case or the combining step. Knowing where to look saves hours.",
+    },
     title: "Trust the call",
     goal: "Find the line that breaks the function's promise.",
     takeaway: "State what the call returns, then trust it. Check the base case and the combine step, not the calls below.",
@@ -310,6 +333,11 @@
   const num = (text) => (/^\s*\d+\s*$/.test(text) ? Number(text) : NaN);
   const price = {
     id: "price",
+    intro: {
+      problem: "Each circle is one call of the function, labelled with its input. A call holds a frame of memory while it waits for its sub-calls.",
+      job: "Work out how many calls happen in all, then how many frames wait on the stack at once. Type each number.",
+      why: "Pricing a recursion before running it tells you whether it finishes in a second or a year.",
+    },
     title: "Price the tree",
     goal: "Count the work a recursion does, and the memory it holds.",
     takeaway: "Time is every call in the tree. Space is only the frames alive at once: one path down. Hidden work per call multiplies.",
@@ -330,7 +358,7 @@
     view(s) {
       const slice = s.shape === "slice";
       const sh = SHAPES[s.shape];
-      return code(slice ? SLICE : sh.src) + (s.drawn ? (({ nodes, edges, height }) => LessonGames.kit.graph({ nodes, edges, height }))(callGraph(sh, s.n)) : "") + ask(s.stage ? (slice ? "copied" : "depth") : "calls", s.stage ? (slice ? "Items copied" : "Frames") : "Calls");
+      return code(slice ? SLICE : sh.src) + (s.drawn ? (({ nodes, edges, height }) => graph({ nodes, edges, height }))(callGraph(sh, s.n)) : "") + ask(s.stage ? (slice ? "copied" : "depth") : "calls", s.stage ? (slice ? "Items copied" : "Frames") : "Calls");
     },
     answers(s) {
       if (s.shape === "slice") return { calls: s.n + 1, copied: (s.n * (s.n - 1)) / 2 };
@@ -368,6 +396,11 @@
   // ---- 5. Merge two sorted halves --------------------------------------------
   const merge = {
     id: "merge",
+    intro: {
+      problem: "Two lists are already sorted. Merging builds one sorted list from them. You may only look at the front item of each list.",
+      job: "Click the item that goes next into the merged list. When one list runs out, copy the rest.",
+      why: "Merging is the combine step of merge sort, and it needs just one pass over the items.",
+    },
     title: "Merge halves",
     goal: "Combine two sorted lists into one sorted list.",
     takeaway: "Only the fronts compete. Take the smaller, and when one list runs dry the other is already in order.",
@@ -436,6 +469,11 @@ out += a[i:] + b[j:]`,
   // ---- 6. Merge sort cost, level by level --------------------------------------
   const levels = {
     id: "levels",
+    intro: {
+      problem: "Merge sort halves a list again and again down to single items, then merges the pieces back. Each box is a piece, labelled with its size.",
+      job: "Type how many halving levels there are, then how many item moves all the merging takes in total.",
+      why: "Knowing the cost lets you compare it with simple sorting, which needs about n times n steps.",
+    },
     title: "Level by level",
     goal: "Work out what merge sort costs by looking at one level.",
     takeaway: "Every level of merging moves all n items once, and halving gives log n levels. Total: n log n.",
@@ -462,7 +500,7 @@ out += a[i:] + b[j:]`,
       const L = Math.log2(s.n);
       if (name !== (s.stage ? "moves" : "levels")) return bad("Answer the question on the board.");
       if (!s.stage) {
-        if (v !== L) return bad(v === s.n ? `One level per item is too many. Each level halves the size: ${s.n} to ${s.n / 2} to ...` : "Count the halvings: how many until the pieces are single items?");
+        if (v !== L) return bad(v === L + 1 && s.n <= 8 ? "That counts the rows. Count the halvings between rows." : v === s.n ? `One level per item is too many. Each level halves the size: ${s.n} to ${s.n / 2} to ...` : "Count the halvings: how many until the pieces are single items?");
         s.stage = 1;
         return { ok: true, say: `${L} levels of halving, so ${L} levels of merging back.` };
       }
@@ -481,6 +519,11 @@ out += a[i:] + b[j:]`,
   // ---- 7. Partition around a pivot ---------------------------------------------
   const partition = {
     id: "partition",
+    intro: {
+      problem: "Quicksort splits a list around a pivot, here the last item: smaller items go left, bigger right. Tag j is the item being checked, tag i the next small slot.",
+      job: "For each item, swap it forward if it is smaller than the pivot, or leave it. Then place the pivot.",
+      why: "Partitioning puts the pivot in its final position in one pass, and the two sides can be sorted separately.",
+    },
     title: "Partition",
     goal: "Split the list around the last item, the pivot.",
     takeaway: "Smaller items swap to the front, in the slot tagged `i`. Then the pivot drops into `i`, its final place.",
@@ -507,7 +550,7 @@ nums[i], nums[hi] = nums[hi], nums[i]`,
     view(s) {
       return (
         cells(s.nums, {
-          cls: (k) => (k === s.hi ? "is-mark" : s.placed ? (k < s.i ? "is-good" : k > s.i ? "is-dim" : "is-mark") : k < s.i ? "is-good" : k < s.j ? "is-dim" : k === s.j ? "is-on" : ""),
+          cls: (k) => (s.placed ? (k < s.i ? "is-good" : k === s.i ? "is-mark" : "is-dim") : k === s.hi ? "is-mark" : k < s.i ? "is-good" : k < s.j ? "is-dim" : k === s.j ? "is-on" : ""),
           tag: (k) => [k === s.i && !s.placed && "i", k === s.j && !s.placed && s.j < s.hi && "j"].filter(Boolean).join(" ") || (k === s.hi && !s.placed ? "pivot" : ""),
         }) +
         (s.placed ? "" : picks([{ label: "Swap with i", move: "swap" }, { label: "Leave it", move: "keep" }, { label: "Place the pivot", move: "place" }]))
@@ -544,9 +587,14 @@ nums[i], nums[hi] = nums[hi], nums[i]`,
   const minCost = (n) => (n <= 1 ? 0 : memo[n] ?? (memo[n] = n - 1 + Math.min(...Array.from({ length: n }, (_, a) => minCost(a) + minCost(n - 1 - a)))));
   const pivots = {
     id: "pivots",
+    intro: {
+      problem: "Quicksort picks a pivot, then splits its range into items below and above. Each split costs one comparison per other item in the range.",
+      job: "Click a pivot for each range until every item is placed, without going over the comparison budget.",
+      why: "The same sort can take a blink or an hour, depending on which pivots you choose.",
+    },
     title: "Pick the pivots",
     goal: "Sort within the comparison budget. Each partition costs its size minus 1.",
-    takeaway: "A pivot near the middle halves the work. An end pivot on sorted input removes one item per pass: O(n^2).",
+    takeaway: "A pivot near the middle halves the work. An end pivot on sorted input removes one item per pass: O(n^2). A random pivot avoids that.",
     rounds: 3,
     setup(rng, round) {
       const n = [7, 8, 9][round];
@@ -610,6 +658,11 @@ nums[i], nums[hi] = nums[hi], nums[i]`,
   const BINS = [["ok", "Recursion is fine"], ["loop", "Switch to a loop"]];
   const limit = {
     id: "limit",
+    intro: {
+      problem: "Python stops a recursion that goes about 1,000 calls deep. Each job below would be written with one recursive call per step.",
+      job: "Drag each job to the bin where recursion works, or to the bin where a loop is needed instead.",
+      why: "Picking wrong crashes real programs as soon as the input gets big.",
+    },
     title: "Deep or shallow",
     goal: "Send each job to recursion or to a loop.",
     takeaway: "Recursion costs one frame per level of depth. Safe when depth is about log n, risky when it grows with n.",
@@ -651,7 +704,7 @@ nums[i], nums[hi] = nums[hi], nums[i]`,
       {
         completion: 1,
         brief: "Sort nums[lo..hi] in place around the last item. The pivot is already home after the loop.",
-        decoys: ["lo == hi", "nums[j] > pivot", "i", "hi - 1"],
+        decoys: ["lo == hi", "nums[i] < pivot", "j", "len(nums) - 1"],
         takeaway: "Partition, then recurse on both sides of the pivot, never including it.",
       },
     ],
@@ -660,7 +713,7 @@ nums[i], nums[hi] = nums[hi], nums[i]`,
         check: 0,
         q: "What does `count_down(5)` do?",
         code: "def count_down(n):\n    if n == 0:\n        return\n    print(n)\n    count_down(n - 2)",
-        picks: ["Prints 5, 3, 1 and stops", "Prints 5, 3, 1, -1, ... until RecursionError", "Prints 5, 3, 1, 0 and stops", "Returns None at once"],
+        picks: ["Prints 5, 3, 1, then stops quietly", "Prints 5, 3, 1, -1, -3 ... then crashes", "Prints 5, 3, 1, 0, then stops quietly", "Prints nothing and returns None at once"],
         answer: 1,
         why: "n jumps from 1 to -1 and never equals 0. Write `n <= 0` to catch every path.",
         miss: { 0: "Nothing tells it to stop at 1.", 2: "n never lands on 0: it is odd all the way down." },
@@ -668,15 +721,15 @@ nums[i], nums[hi] = nums[hi], nums[i]`,
       {
         check: 1,
         q: "Merge sort does n - 1 merges, each up to O(n). Why isn't it O(n^2)?",
-        picks: ["Each level touches every item once, and there are about log n levels", "Each merge costs only O(log n)", "It really is O(n^2) in the worst case", "It skips merges of sorted halves"],
+        picks: ["Each level handles n items, and there are log n levels", "Each single merge costs only O(log n), so the total is small", "It is O(n^2) in the worst case but fast on average", "It skips the merge whenever both halves are already sorted"],
         answer: 0,
         why: "Most merges are tiny. Per level the sizes add up to n, and halving gives log n levels.",
-        miss: { 1: "One merge is O(n), not O(log n).", 2: "It always splits exactly in half. That is quicksort's weakness." },
+        miss: { 1: "One merge is O(n), not O(log n).", 2: "Halving never goes lopsided here. That worst case belongs to quicksort." },
       },
       {
         check: 2,
         q: "Count pairs i < j with nums[i] > nums[j] in 100,000 numbers. Which pattern?",
-        picks: ["Hash map of values seen", "Two pointers from both ends", "Merge sort, counting cross pairs while merging", "Sliding window"],
+        picks: ["A hash map of the values seen so far", "Two pointers moving in from both ends", "Merge sort, counting pairs while merging", "A sliding window over a contiguous range of items"],
         answer: 2,
         why: "Inversions = left + right + crossing pairs. Merging two sorted halves counts the crossing ones.",
         miss: { 0: "A map finds exact values, not how many bigger ones came before.", 3: "These pairs are not a contiguous range." },
@@ -684,7 +737,7 @@ nums[i], nums[hi] = nums[hi], nums[i]`,
       {
         check: 3,
         q: "How many times can you halve 1,000,000 before reaching 1?",
-        picks: ["About 1,000", "About 20, so about 20 levels of merging", "About 500,000", "About 6"],
+        picks: ["About 1,000, one per thousand items", "About 20, so 20 levels of merging", "About 500,000, half of a million", "About 6, the number of digits"],
         answer: 1,
         why: "2^20 is about a million. 20 levels of n work each is about 2 * 10^7 steps.",
         miss: { 3: "That's log base 10. Halving uses base 2." },
@@ -701,7 +754,7 @@ nums[i], nums[hi] = nums[hi], nums[i]`,
       {
         check: 5,
         q: "In `1 + max(height(left), height(right))`, what do you do with the two calls?",
-        picks: ["Trace each down to the leaves first", "Assume each returns its subtree's true height; check the base case and combine", "Replace them with a loop", "Call them on the same node"],
+        picks: ["Trace every call down to the leaves before trusting anything", "Trust each call returns a true height; check base and combine", "Replace both calls with a loop over all the nodes in the tree", "Call them on the same node so the answers can be compared"],
         answer: 1,
         why: "That is induction: a correct base case plus a correct combine on smaller inputs makes it correct for all.",
         miss: { 0: "Tracing every level is how you get lost. Trust the contract.", 3: "Each call must be on a smaller subtree, or it never ends." },
@@ -709,7 +762,7 @@ nums[i], nums[hi] = nums[hi], nums[i]`,
       {
         check: 6,
         q: "Quicksort takes the first item as pivot, on a sorted list of 1,000. What happens?",
-        picks: ["Splits are 0 and 999 each time: O(n^2), about 1,000 frames deep", "Nothing, sorted input is its best case", "It never terminates", "It returns the list unsorted"],
+        picks: ["Every split is 0 and 999: O(n^2), 1,000 frames deep", "Nothing special: sorted input is quicksort's best case", "It never terminates, because the range never shrinks", "It returns a list that is still unsorted at the end"],
         answer: 0,
         why: "Each pass removes only the pivot. A random pivot makes balanced splits expected.",
         miss: { 1: "Sorted input is the worst case for first-item pivots.", 2: "It terminates, just slowly: the range shrinks by one." },
@@ -717,7 +770,7 @@ nums[i], nums[hi] = nums[hi], nums[i]`,
       {
         check: 7,
         q: "Naive `fib(n)` recurses on n - 1 and n - 2. Time and extra space?",
-        picks: ["O(n) time, O(n) space", "Exponential time, O(n) space", "O(n log n) time", "Exponential time and space"],
+        picks: ["O(n) time, O(n) space", "Exponential time, O(n) space", "O(n log n) time", "Exponential time, exponential space"],
         answer: 1,
         why: "Time counts every node of the tree (about 1.6^n). Space counts one path of frames: n.",
         miss: { 0: "Depth n does not mean n calls. The tree branches.", 3: "Only one path of frames is alive at a time." },

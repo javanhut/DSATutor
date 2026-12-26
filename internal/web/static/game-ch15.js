@@ -4,7 +4,7 @@
 // (as a bug hunt) and probability DP.
 (() => {
   "use strict";
-  const { int, pick, cells, graph, picks, chips, code } = LessonGames.kit;
+  const { int, pick, cells, picks, chips, code } = LessonGames.kit;
 
   const gcd = (a, b) => (b ? gcd(b, a % b) : a);
   const frac = (num, den) => {
@@ -37,17 +37,39 @@
     }
     return { nodes, h: 70 + deep * 56 };
   }
+  // Drawn here rather than with the kit's graph, which scrolls sideways on a phone and would hide half the tree.
+  function callSvg(nodes, edges, h) {
+    const px = (n) => 30 + (n.x / 100) * 500;
+    const py = (n) => 28 + (n.y / 100) * (h - 56);
+    const lines = edges
+      .map((e) => {
+        const [a, b] = [nodes[e.a], nodes[e.b]];
+        return `<g class="g-edge"${e.cls ? ' style="opacity:.3"' : ""}><line x1="${px(a)}" y1="${py(a)}" x2="${px(b)}" y2="${py(b)}"/></g>`;
+      })
+      .join("");
+    const dots = nodes
+      .map((n) => `<g class="g-node ${n.cls}"${n.cls === "is-dim" ? ' style="opacity:.35"' : ""}><circle cx="${px(n)}" cy="${py(n)}" r="17"/><text x="${px(n)}" y="${py(n)}" style="font:500 16px var(--mono);fill:var(--text);text-anchor:middle;dominant-baseline:central">${n.label}</text></g>`)
+      .join("");
+    return `<svg viewBox="0 0 560 ${h}" style="display:block;width:100%;max-width:620px;margin:0 auto" role="img" aria-label="Call tree">${lines}${dots}</svg>`;
+  }
+
   // What the memo holds: answers of calls that have returned.
   const stored = (s) => new Set(s.nodes.filter((c, j) => s.st[j] === "calc" && c.end <= s.cur).map((c) => c.n));
 
   const calltree = {
     id: "calltree",
+    intro: {
+      problem: "`climb(n)` counts the ways to climb n stairs with steps of 1 or 2. It calls itself on n-1 and n-2. Each circle is one call, labelled with its n.",
+      job: "Go through the calls in order. Work a call out the first time. If its answer is already in the memo, look it up.",
+      why: "Climbing 45 stairs this way makes 3.7 billion calls but only 46 different ones. Remembering answers cuts it to 89.",
+    },
     title: "Repeat calls",
     goal: "Cache each answer so no call is worked out twice.",
     takeaway: "Only a few different questions exist. Store each answer once and every repeat becomes a lookup, so the tree collapses.",
-    code: `def climb(n, memo={0: 1, 1: 1}):
-    if n not in memo:
-        memo[n] = climb(n - 1) + climb(n - 2)
+    code: `def climb(n, memo={}):
+    if n in memo:
+        return memo[n]
+    memo[n] = 1 if n <= 1 else climb(n - 1) + climb(n - 2)
     return memo[n]`,
     rounds: 3,
     setup(rng, round) {
@@ -63,7 +85,7 @@
       const edges = s.nodes.flatMap((c, j) => c.kids.map((k) => ({ a: j, b: k, cls: s.st[k] === "cut" ? "is-dim" : "" })));
       const calls = s.st.filter((x) => x === "calc" || x === "hit").length;
       return (
-        graph({ nodes, edges, height: s.h }) +
+        callSvg(nodes, edges, s.h) +
         chips({ Memo: memo.join(" ") || "empty", "Calls made": calls, "Plain recursion": s.nodes.length }) +
         (s.cur < s.nodes.length ? picks([{ label: "Work it out", move: "calc" }, { label: "Look it up", move: "look" }]) : "")
       );
@@ -93,6 +115,11 @@
 
   const table = {
     id: "table",
+    intro: {
+      problem: "You count the ways to climb stairs using only certain step sizes. Cell `ways[i]` holds the number of ways to reach step i.",
+      job: "For the cell marked ?, click each earlier cell a last move could have come from. Then type the total.",
+      why: "Filling left to right means every cell you read is already final. There is no recursion and no repeated work.",
+    },
     title: "Fill the table",
     goal: "Fill each cell from the earlier cells it adds.",
     takeaway: "A cell adds the cells one allowed move before it. Filling left to right means every cell you read is already final.",
@@ -173,6 +200,11 @@ for i in range(1, n + 1):
 
   const lastcoin = {
     id: "lastcoin",
+    intro: {
+      problem: "You must make an amount of money with the fewest coins. The row shows the fewest coins already found for each smaller amount.",
+      job: "For the ? amount, click the coin to place last. Your pick should give the true minimum, not just a fast answer.",
+      why: "Always taking the biggest coin can be wrong. Checking every possible last coin always finds the true minimum.",
+    },
     title: "Last coin",
     goal: "Fewest coins: choose the last coin by checking every one.",
     takeaway: "Try each coin as the last one: its price is 1 plus the best for what remains. Keep the cheapest.",
@@ -222,6 +254,11 @@ for a in range(1, amount + 1):
 
   const breaker = {
     id: "breaker",
+    intro: {
+      problem: "Greedy pays an amount by taking the biggest coin that fits, again and again. Each box is an amount to test. Greedy may use more coins than needed.",
+      job: "Click amounts to test them. Find one where greedy loses, or say it never does for these coins.",
+      why: "Greedy is short to write but often wrong. One counterexample tells you to switch to dynamic programming.",
+    },
     title: "Break greedy",
     goal: "Find an amount where biggest-coin-first wastes coins.",
     takeaway: "One counterexample kills a greedy rule. Real coins often hide it. Odd coin sets show it fast.",
@@ -258,7 +295,7 @@ for a in range(1, amount + 1):
       s.last = { a, g, o };
       if (g.length <= o.length) {
         if (!s.tried.includes(a)) s.tried.push(a);
-        return { ok: false, say: `At ${a} greedy matches the best: ${g.length} coins. Look elsewhere.` };
+        return { ok: true, say: `At ${a} greedy matches the best: ${g.length} coins. Look elsewhere.` };
       }
       s.won = true;
       s.hit = a;
@@ -272,6 +309,11 @@ for a in range(1, amount + 1):
   // ---- 5. Rolling variables -----------------------------------------------
   const rolling = {
     id: "rolling",
+    intro: {
+      problem: "A table `dp` has one entry per step, but each new entry reads only a few entries just before it. The boxes are the few values you keep.",
+      job: "Each turn a new value arrives. Click the box that is safe to overwrite with it.",
+      why: "Keeping two or three numbers instead of a huge table uses almost no memory.",
+    },
     title: "Two slots",
     goal: "Keep only the cells still to be read.",
     takeaway: "Keep exactly as many cells as the furthest look-back. The oldest one is the only one nobody reads again.",
@@ -341,6 +383,11 @@ for _ in range(2, n + 1):
 
   const recipe = {
     id: "recipe",
+    intro: {
+      problem: "This code counts the ways to climb 5 stairs with steps of 1 or 2. It should return 8, but one line is wrong.",
+      job: "Read the code and click the broken line. A wrong click tells you what that line does.",
+      why: "Every dynamic programming solution has the same parts: state, base cases, order, recurrence, answer. Bugs hide in exactly those parts.",
+    },
     title: "Find the bug",
     goal: "Find the line that breaks the DP recipe.",
     takeaway: "Every DP line has a job: state, base cases, order, recurrence, answer. A bug is one job done wrong.",
@@ -382,6 +429,11 @@ for _ in range(2, n + 1):
 
   const dice = {
     id: "dice",
+    intro: {
+      problem: "A token starts on square 0 and moves forward 1 or more squares at random each turn, all moves equally likely. The game ends at any square tagged ends.",
+      job: "For each ? square, type the chance the token ever lands on it, as a fraction or a decimal.",
+      why: "Later chances are built from earlier ones. That solves problems like the New 21 Game without simulating millions of games.",
+    },
     title: "Dice odds",
     goal: "Work out the chance of ever landing on each square.",
     takeaway: "Each square collects an equal share from the squares one move behind it. A square where play ends passes on nothing.",

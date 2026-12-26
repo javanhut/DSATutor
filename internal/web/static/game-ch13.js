@@ -1,7 +1,10 @@
 // Chapter 13, Graphs: BFS, DFS, topological sort, union-find.
 (() => {
   "use strict";
-  const { int, pick, shuffle, distinct, cells, picks, chips, box, graph, grid, ask } = LessonGames.kit;
+  const { int, pick, shuffle, distinct, cells, picks, chips, box, grid, ask } = LessonGames.kit;
+
+  // Phones show about three quarters of a board's width, so keep nodes inside it.
+  const graph = (o) => LessonGames.kit.graph({ ...o, nodes: o.nodes.map((n) => ({ ...n, x: 4 + n.x * 0.72 })) });
 
   const LETTERS = "ABCDEFGH";
   const labelsFor = (rng, n) => shuffle(rng, LETTERS.split("")).slice(0, n);
@@ -19,6 +22,11 @@
   }
   const wire = {
     id: "wire",
+    intro: {
+      problem: "A graph is nodes joined by edges. An adjacency list gives each node a list of the nodes it can reach in one step.",
+      job: "For each edge, click the list or lists that must store it. Read each edge carefully: some only work one way.",
+      why: "Walking a graph needs each node's neighbours fast. These lists give them without scanning every edge.",
+    },
     title: "Wire it up",
     goal: "Turn an edge list into adjacency lists.",
     takeaway: "An undirected edge goes into both lists. A directed edge goes into one, and prerequisite pairs point from the prerequisite to the course.",
@@ -64,7 +72,7 @@ for a, b in edges:
       const [a, b] = s.edges[s.i];
       return s.directed ? `add:${b}` : `add:${s.got.includes(a) ? b : a}`;
     },
-    hint: () => "Walk can only go where a list sends you. Can you walk both ways?",
+    hint: () => "A walk can only go where a list sends it. Must it work both ways?",
     done: (s) => s.i >= s.edges.length,
   };
 
@@ -93,6 +101,11 @@ for a, b in edges:
   }
   const bfs = {
     id: "queue",
+    intro: {
+      problem: "BFS spreads from a start node like ripples, nearer nodes first. A queue holds nodes waiting for a turn. The front has waited longest.",
+      job: "Queue the start. Then take the front node and queue its neighbours that nobody has found yet. Repeat until all are done.",
+      why: "BFS finds the fewest steps to every node. That is how shortest routes in mazes and boards are found.",
+    },
     title: "Queue rings",
     goal: "Run BFS: take turns from the queue, mark nodes as you find them.",
     takeaway: "First in, first out gives rings: distance 1, then 2, then 3. Mark a node when it is queued, so it is never queued twice.",
@@ -117,6 +130,7 @@ while queue:
       }));
       return (
         graph({ nodes, edges: s.edges.map(([a, b]) => ({ a, b })), height: 250 }) +
+        chips({ "Small numbers": "steps from the start" }) +
         cells(s.queue.map((v) => s.labels[v]), { label: "queue", move: (i) => `deq:${i}`, tag: (i) => (i === 0 ? "front" : ""), title: (i) => `take ${s.labels[s.queue[i]]}` })
       );
     },
@@ -186,6 +200,11 @@ while queue:
   const allWet = (s) => s.g.every((row, r) => row.every((v, c) => !v || s.wet[r][c]));
   const flood = {
     id: "flood",
+    intro: {
+      problem: "The grid is a map. \u25a0 is land and ~ is water. Land that touches forms one island.",
+      job: "Click land to flood it, island by island. When all land is wet, type how many islands you found.",
+      why: "Flooding one connected area at a time counts regions on any grid or network.",
+    },
     title: "Flood fill",
     goal: "Flood every island, then count them.",
     takeaway: "Scan for dry land, flood its whole island, repeat. Only up, down, left and right connect, and every flood is one island.",
@@ -207,7 +226,7 @@ while queue:
       }
       return { g, wet: g.map((row) => row.map(() => 0)), starts: 0, answer: islands(g, DIRS4), diag: islands(g, DIRS8), counted: false };
     },
-    prompt: (s) => (allWet(s) ? "Everything is flooded. How many islands did you start?" : "Click land to flood it. Water and the sea around do not count."),
+    prompt: (s) => (allWet(s) ? "Everything is flooded. How many islands did you start?" : "Click dry land to flood it."),
     view(s) {
       const rows = s.g.map((row, r) => row.map((v, c) => (v ? "■" : "~")));
       return (
@@ -255,6 +274,8 @@ while queue:
     diamond: { pos: [[8, 50], [36, 18], [36, 82], [64, 50], [92, 50]], edges: [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [1, 4]] },
     loop: { pos: [[8, 50], [36, 20], [66, 20], [50, 84], [92, 50]], edges: [[0, 1], [1, 2], [2, 3], [3, 1], [0, 4]] },
     loop2: { pos: [[8, 50], [36, 18], [36, 82], [64, 18], [92, 82]], edges: [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [4, 2]] },
+    // A finished node is met again (0 to 2) before the one real cycle.
+    tail: { pos: [[8, 50], [36, 12], [64, 50], [92, 50], [36, 88], [64, 88]], edges: [[0, 1], [1, 2], [0, 2], [2, 3], [0, 4], [4, 5], [5, 0]] },
     layers: { pos: [[6, 50], [30, 18], [30, 82], [58, 18], [58, 82], [92, 50]], edges: [[0, 1], [0, 2], [1, 3], [2, 4], [1, 4], [3, 5], [4, 5], [2, 3]] },
   };
   const outs = (s, v) => s.edges.filter(([a]) => a === v).map(([, b]) => b);
@@ -281,6 +302,11 @@ while queue:
   };
   const cycle3 = {
     id: "colours",
+    intro: {
+      problem: "A cycle is a route that loops back to where it began. DFS paints nodes: white is new, gray is on your current path, black is finished.",
+      job: "For every edge the DFS follows, choose: go deeper, skip it, or call a cycle.",
+      why: "Cycles in dependencies mean tasks can never be ordered. Finding them early saves a broken plan.",
+    },
     title: "Three colours",
     goal: "Follow each edge in a DFS and decide what it means.",
     takeaway: "Only an edge back into a GRAY node, one on your current path, is a cycle. A BLACK node was finished, so meeting it again is harmless.",
@@ -291,7 +317,7 @@ for nxt in graph[node]:
 color[node] = BLACK`,
     rounds: 3,
     setup(rng, round) {
-      const t = DTPL[[["diamond", "layers"], ["loop", "loop2"], ["layers", "diamond"]][round][int(rng, 0, 1)]];
+      const t = DTPL[[["diamond", "layers"], ["loop", "loop2"], ["tail", "tail"]][round][int(rng, 0, 1)]];
       const n = t.pos.length;
       const s = { pos: t.pos, edges: t.edges, labels: labelsFor(rng, n), color: Array(n).fill(0), stack: [[0, 0]], finished: false, found: false };
       s.color[0] = 1;
@@ -353,6 +379,11 @@ color[node] = BLACK`,
   const free = (s) => s.pos.map((_, i) => i).filter((i) => !s.out.includes(i) && indeg(s, i) === 0);
   const kahn = {
     id: "kahn",
+    intro: {
+      problem: "Each arrow means this task comes before that one. A task can't start while one of its prerequisites is unfinished.",
+      job: "Click a task that is ready to start. If none is ready but tasks remain, say so.",
+      why: "Course planners and build tools use this to find a valid order, or to report that none exists.",
+    },
     title: "Prerequisites",
     goal: "Order the tasks so every prerequisite comes first.",
     takeaway: "A node with nothing left to wait for can go next; finishing it frees its successors. If none is free but tasks remain, there is a cycle.",
@@ -369,7 +400,7 @@ return order if len(order) == n else []`,
       const t = KTPL[round];
       return { pos: t.pos, edges: t.edges, show: t.show, labels: labelsFor(rng, t.pos.length), out: [], stuck: false };
     },
-    prompt: (s) => (s.out.length ? `Order so far: ${s.out.map((v) => s.labels[v]).join(", ")}. Next?` : "An arrow means 'before'. Click a task to schedule it."),
+    prompt: (s) => (s.out.length ? `Order so far: ${s.out.map((v) => s.labels[v]).join(", ")}. Next?` : `An arrow means 'before'. Click a task to schedule it.${s.show ? " The small number is how many tasks it still waits for." : ""}`),
     view(s) {
       const nodes = s.pos.map(([x, y], i) => ({
         id: i, x, y, label: s.labels[i], move: `take:${i}`,
@@ -453,6 +484,11 @@ return order if len(order) == n else []`,
   }
   const link = {
     id: "link",
+    intro: {
+      problem: "Friends form groups. Each group is a tree of arrows pointing up to one top node, and the top node names the group.",
+      job: "For each friendship, merge the two groups: tap one node, then the node to hang it under. Skip friends who are already together.",
+      why: "Merging groups fast answers how many groups exist after every new friendship.",
+    },
     title: "Link the roots",
     goal: "Merge groups edge by edge. Skip edges inside a group.",
     takeaway: "Compare roots, never parents. Hang one root under the other, and skip an edge whose ends already share a root.",
@@ -509,14 +545,25 @@ if ra != rb:
       const [ra, rb] = [rootOf(s.parent, a), rootOf(s.parent, b)];
       if (ra === rb) return "same";
       const [lo, hi] = s.size[ra] <= s.size[rb] ? [ra, rb] : [rb, ra];
+      if (s.sel >= 0 && s.sel !== lo) return `node:${s.sel}`; // let go of a wrong pick
       return s.sel < 0 ? `node:${lo}` : `node:${hi}`;
     },
     hint: () => "Follow the arrows up. Each group is named by the node at the top.",
     done: (s) => s.i >= s.edges.length,
   };
 
+  const stepsUp = (s) => {
+    let n = 0;
+    for (let x = s.q; s.parent[x] !== x; x = s.parent[x]) n++;
+    return n;
+  };
   const flatten = {
     id: "flatten",
+    intro: {
+      problem: "find(q) climbs the arrows from q up to the top of its group. On its way it tidies the tree.",
+      job: "Click every node whose parent changes after find(q) runs.",
+      why: "Short paths make every later find almost instant.",
+    },
     title: "Flatten the path",
     goal: "find(q) just ran with path compression. Show the result.",
     takeaway: "On the way back up, every node that find walked through is re-pointed straight at the root. Later finds are one step.",
@@ -538,7 +585,7 @@ if ra != rb:
       return { parent, q: chain[len], root: chain[0], path: chain.slice(1) };
     },
     prompt: (s) => `\`find(${s.q})\` just ran with path compression. Click the nodes whose parent changed.`,
-    view: (s) => forest(s.parent, -1, [s.q]) + parentRow(s.parent),
+    view: (s) => forest(s.parent, -1, [s.q]) + parentRow(s.parent) + chips({ "Steps from q to the top": stepsUp(s) }),
     play(s, move) {
       const x = Number(move.split(":")[1]);
       if (x === s.root) return { ok: false, say: "The root is its own parent. It has nothing to change." };
@@ -564,7 +611,7 @@ if ra != rb:
       {
         completion: 1,
         brief: "Detect a directed cycle. The first and last blanks mark a node being visited and finished.",
-        decoys: ["WHITE", "not GRAY", "color[nxt]"],
+        decoys: ["visit(node)", "color[node][nxt]"],
         takeaway: "GRAY means on the current path. Only an edge into GRAY closes a cycle.",
       },
     ],
@@ -572,14 +619,14 @@ if ra != rb:
       {
         check: 0,
         q: "A knight is on (0, 0) of an endless board. Fewest moves to (x, y)?",
-        picks: ["Backtracking over every move sequence", "BFS: squares are nodes, knight moves are edges", "A heap of squares ordered by distance", "Two pointers moving toward (x, y)"], answer: 1,
+        picks: ["Backtracking over every possible move sequence", "BFS over squares, one knight move per edge", "A heap of squares ordered by distance from (0, 0)", "Two pointers moving in toward the target square"], answer: 1,
         why: "Every move costs the same, so the first BFS ring that reaches (x, y) is the answer.",
         miss: { 0: "That is exponential and revisits squares.", 2: "A heap is for unequal costs. A queue is enough here." },
       },
       {
         check: 1,
         q: "Friendships arrive one at a time. After each, how many groups are there?",
-        picks: ["A fresh DFS after every announcement", "Union-find: the count drops only when the roots differ", "Topological sort of the friendships"], answer: 1,
+        picks: ["A fresh DFS from scratch after every announcement", "Union-find, counting a merge only if roots differ", "A topological sort of the friendships each time"], answer: 1,
         why: "Each union is near constant time. DFS every time costs O(V + E) per announcement.",
         miss: { 0: "That repeats the whole scan each time.", 2: "Friendships are undirected: there is no order." },
       },
@@ -600,7 +647,7 @@ if ra != rb:
       {
         check: 4,
         q: "BFS marks a node visited when it is popped, not when pushed. On a grid, what happens?",
-        picks: ["Distances come out wrong", "Distances are right, but a cell is pushed once per neighbour", "BFS turns into DFS", "Nothing changes"], answer: 1,
+        picks: ["Distances come out wrong on every grid", "Distances stay right, but cells get queued repeatedly", "BFS quietly turns into DFS on a grid", "Nothing changes: same result, same speed"], answer: 1,
         why: "The first pop is still the shortest. But until then, every neighbour pushes another copy.",
         miss: { 0: "The first pop of a cell is still at its shortest distance.", 3: "The queue and the work blow up on open grids." },
       },
@@ -614,7 +661,7 @@ if ra != rb:
       {
         check: 6,
         q: "In three-colour DFS you follow an edge to a BLACK node. What does it mean?",
-        picks: ["A cycle: we have been here", "No cycle through this edge: it was fully explored", "The graph is disconnected"], answer: 1,
+        picks: ["A cycle, because we have been at that node before", "No cycle here: that node was fully explored", "The graph is disconnected, so start a new search"], answer: 1,
         why: "Only GRAY nodes are on the current path. BLACK ones merely share a descendant.",
         miss: { 0: "That is the single visited-set bug: the bottom of a diamond is not a cycle." },
       },

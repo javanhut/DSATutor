@@ -8,6 +8,11 @@
   // ---- 1. Fixed window: add one, drop one -----------------------------------
   const slide = {
     id: "slide",
+    intro: {
+      problem: "A window is a block of k neighbours in a list. You want every window's total. Adding up k numbers for each window repeats work.",
+      job: "Slide the window to the end. Click the number that enters, then the one that leaves. Stay within the ops.",
+      why: "Each slide costs two operations, however wide the window is.",
+    },
     title: "Slide",
     goal: "Slide a window across the list within a tight budget.",
     takeaway: "Each slide adds the new element and drops the one k places behind: two operations, however big k is.",
@@ -22,7 +27,7 @@ for right in range(k, len(nums)):
       const [n, k] = [[7, 3], [8, 3], [9, 4]][round];
       const nums = Array.from({ length: n }, () => int(rng, 1, 9));
       const first = sum(nums.slice(0, k));
-      return { nums, k, lo: 0, sum: first, best: first, left: 2 * (n - k) + 2, addDone: false, dropDone: false };
+      return { nums, k, lo: 0, sum: first, best: first, left: 2 * (n - k), addDone: false, dropDone: false };
     },
     prompt: (s) => `Move the window of ${s.k} to the end. Adding or dropping one number costs 1 op.`,
     view(s) {
@@ -53,6 +58,8 @@ for right in range(k, len(nums)):
         s.lo++;
         s.sum = sum(s.nums.slice(s.lo, s.lo + k));
         s.best = Math.max(s.best, s.sum);
+        const slides = s.nums.length - k - s.lo;
+        if (s.left < 2 * slides) return { ok: false, reset: true, say: `Re-adding cost ${k}. ${s.left} ops can't cover ${slides} more slide${slides === 1 ? "" : "s"} at 2 each.` };
         return { ok: true, say: `Re-added ${k} numbers to get ${s.sum}. A slide needs only two.` };
       }
       const [kind, at] = move.split(":");
@@ -104,6 +111,11 @@ for right in range(k, len(nums)):
   };
   const longest = {
     id: "longest",
+    intro: {
+      problem: "Find the longest stretch of the list that obeys a rule. You keep a window with a left and a right edge.",
+      job: "Grow right while the window is valid. When it breaks, shrink from the left until it is valid again.",
+      why: "Each edge only moves forward, so one pass finds the answer.",
+    },
     title: "Grow and shrink",
     goal: "Find the longest stretch that obeys the rule.",
     takeaway: "Grow while it's valid. When it breaks, drop from the left until it's valid again. Left never goes back, so it's O(n).",
@@ -190,6 +202,11 @@ for right in range(len(s)):
   const NEEDS = [{ A: 1, B: 1, C: 1 }, { A: 2, B: 1 }, { A: 1, B: 1, C: 2 }];
   const cover = {
     id: "cover",
+    intro: {
+      problem: "Find the shortest stretch of letters that contains every needed letter, some more than once. The counters show how many of each you hold.",
+      job: "Grow right until everything needed is inside. Then shrink left to make it shorter.",
+      why: "Searching for the shortest valid window is a different loop from the longest one.",
+    },
     title: "Shortest cover",
     goal: "Find the shortest window with every needed letter.",
     takeaway: "formed counts needs met, not letters seen. Once formed equals required, shrink to find shorter windows.",
@@ -259,6 +276,11 @@ for right, ch in enumerate(s):
   const winOf = (s) => s.digits.slice(s.lo, s.lo + s.L);
   const roll = {
     id: "roll",
+    intro: {
+      problem: "A hash is a short number that stands for a block of digits. You want the pattern's hash to show up while sliding over the text.",
+      job: "Slide with drop, shift, add. If the hash matches, compare the real digits before you report.",
+      why: "Each slide takes constant time, however long the pattern is.",
+    },
     title: "Rolling hash",
     goal: "Slide a fingerprint along the digits and spot the pattern.",
     takeaway: "Drop the leading digit, shift, add the new one: O(1) per slide. A matching hash is only a candidate, so check the text.",
@@ -389,6 +411,11 @@ if h == target and s[right-L+1:right+1] == pat: ...`,
   const breaks = (a, S) => windowLongest(a, S) !== trueLongest(a, S);
   const breaker = {
     id: "breaker",
+    intro: {
+      problem: "The grow and shrink method finds the longest run with a total at most S. It was built for positive numbers.",
+      job: "Click the list where the method's answer is wrong. Each box shows a list.",
+      why: "Knowing when a method fails is as useful as knowing how it works.",
+    },
     title: "Break the window",
     goal: "Find the list where grow-and-shrink gives the wrong answer.",
     takeaway: "Shrinking only works if a smaller window can never become valid by growing. Negatives break that, so use prefix sums.",
@@ -447,6 +474,11 @@ if h == target and s[right-L+1:right+1] == pat: ...`,
   };
   const which = {
     id: "which",
+    intro: {
+      problem: "Each card is a question about a list. A fixed window has a given length. Grow and shrink needs a rule that dropping from the left can repair.",
+      job: "Drag each question to the window it needs, or to Not a window.",
+      why: "Choosing the right method before you code is half the solution.",
+    },
     title: "Which window?",
     goal: "Choose the right window for each question, or none.",
     takeaway: "Length given: fixed. Length unknown and shrinking repairs it: grow and shrink. Negatives or non-contiguous: no window.",

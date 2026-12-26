@@ -72,6 +72,12 @@
 .rs-side { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; font-size: var(--fs-sm); color: var(--text-dim); }
 .rs-side b { font-family: var(--mono); color: var(--text); }
 
+.rs-brief { margin: 0 0 20px; font-size: var(--fs-sm); line-height: 1.5; }
+.rs-brief div { display: flex; gap: 12px; margin-bottom: 4px; }
+.rs-brief dt { flex: 0 0 36px; font-weight: 600; }
+.rs-brief dd { margin: 0; color: var(--text-dim); }
+.rs-how { margin: 0 0 16px; line-height: 1.5; }
+
 /* Boards */
 .rs-board { margin: 16px 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); }
 .rs-row + .rs-row { margin-top: 14px; }

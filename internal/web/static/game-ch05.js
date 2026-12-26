@@ -1,7 +1,7 @@
 // Chapter 5, Stacks and Monotonic Stacks. See docs/lesson-games.md.
 (() => {
   "use strict";
-  const { int, pick, shuffle, distinct, cells, picks, chips, box, bin, ask } = LessonGames.kit;
+  const { int, pick, shuffle, distinct, cells, picks, chips, box, bin, ask, code } = LessonGames.kit;
 
   const PAIRS = ["()", "[]", "{}"];
   const OPENER = { ")": "(", "]": "[", "}": "{" };
@@ -45,6 +45,11 @@
   }
   const brackets = {
     id: "brackets",
+    intro: {
+      problem: "A string of brackets is balanced when every opener has a closer, closed in the right order. A stack is a pile where you only touch the top.",
+      job: "Read left to right. Push openers, pop when a closer matches the top, or call the whole string invalid or balanced.",
+      why: "Editors and compilers check nesting like this in a single pass, on every keystroke.",
+    },
     title: "Open and close",
     goal: "Check whether every bracket gets closed in the right order.",
     takeaway: "A closer must meet the most recent opener still open. Strays, crossings and leftovers all fail.",
@@ -132,7 +137,7 @@ return not stack`,
   // ---- 2. Break the counter ------------------------------------------------
   // Each round's checker is cleverer than the last, and still wrong.
   const counters = [
-    { say: "counts openers and closers", test: (c, [a, b]) => c.filter((x) => x === a).length === c.filter((x) => x === b).length },
+    { say: "counts openers and closers", test: (c) => c.filter(isCloser).length === c.filter((x) => !isCloser(x)).length },
     {
       say: "counts each type, never below zero",
       test(c, pairs) {
@@ -161,6 +166,11 @@ return not stack`,
   ];
   const fool = {
     id: "fool",
+    intro: {
+      problem: "A counting checker calls a string balanced when openers and closers match in number. It ignores order and bracket type.",
+      job: "Build a string from the tiles that the checker accepts but a real stack rejects, then test it.",
+      why: "Knowing exactly why a shortcut fails tells you when you need the real tool.",
+    },
     title: "Fool the counter",
     goal: "Write a string the counter accepts but a stack rejects.",
     takeaway: "Counting ignores order and type. Only the stack knows which opener is waiting.",
@@ -215,7 +225,7 @@ return not stack`,
   };
 
   // ---- 3 and 4. Who does the arrival answer? --------------------------------
-  function waiters({ id, title, goal, takeaway, greater, rounds, sizes, noun }) {
+  function waiters({ id, intro, title, goal, takeaway, greater, rounds, sizes, noun }) {
     const hit = (v, x) => (greater ? v < x : v > x);
     function simulate(nums) {
       const st = [];
@@ -236,6 +246,7 @@ return not stack`,
     const top = (s) => s.stack[s.stack.length - 1];
     return {
       id,
+      intro,
       title,
       goal,
       takeaway,
@@ -311,6 +322,7 @@ return not stack`,
   }
   const greaterLevel = waiters({
     id: "waiters",
+    intro: {"problem": "Each number wants the first bigger number somewhere to its right. Numbers still waiting for theirs sit on a stack, newest on top.", "job": "When a number arrives, pop every waiting number it answers, then push it. Numbers never answered get -1.", "why": "Searching right from every number is slow for 100,000 numbers. One pass with a stack takes about 200,000 steps."},
     title: "Who gets answered",
     goal: "Give every number the first bigger number to its right.",
     takeaway: "An arrival answers every smaller waiter at once, from the top down. Waiters stay in decreasing order.",
@@ -319,16 +331,89 @@ return not stack`,
     sizes: [6, 7, 8],
     noun: "answer",
   });
-  const smallerLevel = waiters({
+  // ---- 4. Mirror: pick the comparison, then watch it run -----------------------
+  const OPS = ["<", ">", "<=", ">="];
+  const popsOn = (op, top, x) => ({ "<": top < x, ">": top > x, "<=": top <= x, ">=": top >= x })[op];
+  const answers = (nums, op) => {
+    const ans = nums.map(() => -1);
+    const st = [];
+    nums.forEach((x, i) => {
+      while (st.length && popsOn(op, nums[st[st.length - 1]], x)) ans[st.pop()] = x;
+      st.push(i);
+    });
+    return ans;
+  };
+  const ASKS = [
+    { text: "the first number to its right that is **smaller**", op: ">" },
+    { text: "the first number to its right that is **bigger or equal**", op: "<=" },
+    { text: "the first number to its right that is **smaller or equal**", op: ">=" },
+  ];
+  const smallerLevel = {
     id: "mirror",
+    intro: {
+      problem: "Same stack, but you set the rule. A waiting number pops when the arrival answers it. Only the comparison in the code changes between questions.",
+      job: "Pick the comparison that matches the question, then watch the loop run. Equal numbers need care.",
+      why: "Next bigger, next smaller and the equal versions are one loop with one operator changed.",
+    },
     title: "Mirror image",
-    goal: "Now give each number the first smaller number to its right.",
-    takeaway: "Flip the question and the stack flips too: next smaller needs an increasing stack.",
-    greater: false,
-    rounds: 2,
-    sizes: [6, 8],
-    noun: "answer",
-  });
+    goal: "Pick the comparison that answers the question.",
+    takeaway: "Pop when the arrival answers the waiter. Flip the sign for the opposite question, and add `=` when equal numbers count.",
+    rounds: 3,
+    tickMs: 600,
+    setup(rng, round) {
+      const n = [6, 7, 8][round];
+      const want = ASKS[round].op;
+      for (let t = 0; ; t++) {
+        const nums = Array.from({ length: n }, () => int(rng, 1, 5));
+        const exp = answers(nums, want).join();
+        // Every wrong comparison must give a different result, so guessing fails.
+        if (OPS.filter((o) => o !== want).every((o) => answers(nums, o).join() !== exp) || t > 400)
+          return { nums, round, op: null, i: 0, stack: [], ans: nums.map(() => null), status: "idle" };
+      }
+    },
+    prompt: (s) => `For each number, find ${ASKS[s.round].text}. Choose the comparison.`,
+    view(s) {
+      const op = s.op === null ? "____" : OPS[s.op];
+      const src = `for i, x in enumerate(nums):\n    while stack and nums[stack[-1]] ${op} x:\n        answer[stack.pop()] = x\n    stack.append(i)`;
+      return (
+        code(src, { hi: [2] }) +
+        cells(s.nums, { index: true, cls: (i) => (s.status === "idle" ? "" : i < s.i ? "is-dim" : i === s.i ? "is-on" : "") }) +
+        cells(s.stack.length ? s.stack.map((k) => s.nums[k]) : [""], { label: "waiting", cls: () => (s.stack.length ? "" : "is-dim") }) +
+        cells(s.ans.map((a) => (a === null ? "?" : a)), { label: "answer", index: true, cls: (i) => (s.ans[i] === null ? "is-dim" : "is-good") }) +
+        (s.status === "idle" ? picks(OPS.map((o, k) => ({ label: `pop when top ${o} x`, move: `op:${k}`, code: true }))) : "")
+      );
+    },
+    play(s, move) {
+      if (s.status !== "idle") return { ok: false, say: "It is already running." };
+      s.op = Number(move.split(":")[1]);
+      s.status = "running";
+      s.i = 0;
+      return { ok: true, run: true };
+    },
+    tick(s) {
+      const op = OPS[s.op];
+      if (s.i < s.nums.length) {
+        const x = s.nums[s.i];
+        while (s.stack.length && popsOn(op, s.nums[s.stack[s.stack.length - 1]], x)) s.ans[s.stack.pop()] = x;
+        s.stack.push(s.i++);
+        return true;
+      }
+      s.ans = s.ans.map((a) => (a === null ? -1 : a));
+      s.status = s.ans.join() === answers(s.nums, ASKS[s.round].op).join() ? "right" : "wrong";
+      return false;
+    },
+    lost: (s) => s.status === "wrong",
+    after(s) {
+      if (s.status === "right") return "Every number got the right answer.";
+      const exp = answers(s.nums, ASKS[s.round].op);
+      const k = s.ans.findIndex((a, i) => a !== exp[i]);
+      const tail = exp[k] === s.nums[k] ? " An equal number should answer it here." : s.ans[k] === s.nums[k] ? " An equal number must not answer it here." : " That comparison asks the wrong way round.";
+      return `For ${s.nums[k]} at index ${k} it should be ${exp[k]}, but the loop gave ${s.ans[k]}.${tail}`;
+    },
+    best: (s) => `op:${OPS.indexOf(ASKS[s.round].op)}`,
+    hint: () => "A waiter pops when the arrival is the answer it wants. Does that include equal?",
+    done: (s) => s.status === "right",
+  };
 
   // ---- 5. Count the pops ---------------------------------------------------
   function popCount(nums) {
@@ -345,6 +430,11 @@ return not stack`,
   }
   const tally = {
     id: "tally",
+    intro: {
+      problem: "A while loop inside a for loop usually means n times n steps. Here the inner loop pops waiting numbers off a stack.",
+      job: "Trace the scan on the numbers shown, then type how many pops happen in total.",
+      why: "Judging cost means counting operations, not loops. This one is far cheaper than it looks.",
+    },
     title: "Count the pops",
     goal: "Predict the total work of a loop inside a loop.",
     takeaway: "Nested loops don't mean n squared. Each number is pushed once and popped at most once.",
@@ -362,9 +452,8 @@ return not stack`,
     play(s, move) {
       const v = Number(move.split("=")[1]);
       if (!Number.isInteger(v)) return { ok: false, say: "Type a whole number." };
-      if (v > s.nums.length) return { ok: false, say: `${s.nums.length} numbers can't be popped more than ${s.nums.length} times in total.` };
-      if (v > s.pops) return { ok: false, say: "Too high. Some numbers never meet a bigger one, so they are never popped." };
-      if (v < s.pops) return { ok: false, say: "Too low. One big arrival can pop several waiting numbers at once." };
+      if (v > s.nums.length) return { ok: false, say: `Each number is popped at most once, so ${s.nums.length} numbers give at most ${s.nums.length} pops.` };
+      if (v !== s.pops) return { ok: false, say: "Not quite. Walk left to right: each arrival pops every smaller number waiting on the stack." };
       s.solved = true;
       return { ok: true, say: `${v} pops for ${s.nums.length} numbers: far below n times n.` };
     },
@@ -394,16 +483,25 @@ return not stack`,
         ops.push({ k: "pop" });
       } else {
         const v = int(rng, 1, 9);
+        const low = mins[mins.length - 1];
+        const right = Math.min(v, low);
+        // A wrong choice that is not also the smallest, so picking the smallest fails.
+        const fresh = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => d < right);
+        ops.push({ k: "push", v, d: fresh.length ? fresh[int(rng, 0, fresh.length - 1)] : null });
         vals.push(v);
-        mins.push(Math.min(v, mins.length ? mins[mins.length - 1] : v));
+        mins.push(right);
         size++;
-        ops.push({ k: "push", v });
       }
     }
     return { ops, good: sawMinPop && queryAfter && ops.filter((o) => o.k === "push").length >= 3 };
   }
   const minstack = {
     id: "minstack",
+    intro: {
+      problem: "A min stack must report its smallest value instantly while you push and pop. Each entry stores its value, and the smallest value at or below it.",
+      job: "Follow each command. For a push, pick the second slot. For a pop, click the top entry. For getMin, type the answer.",
+      why: "Scanning the whole stack for its minimum costs O(n) every time. Stored minimums make it one look.",
+    },
     title: "Min stack",
     goal: "Run the commands so the minimum is always one look away.",
     takeaway: "Store the minimum with each entry. Popping then restores the old minimum for free.",
@@ -433,7 +531,7 @@ def getMin(self):
     view(s) {
       const op = s.ops[s.i] || { k: "end" };
       const t = s.stack[s.stack.length - 1];
-      const cand = op.k === "push" ? [...new Set([op.v, t[1], t[0]])] : [];
+      const cand = op.k === "push" ? [...new Set([op.v, t[1], t[0], ...(op.d ? [op.d] : [])])] : [];
       if (op.k === "push" && cand.length < 2) cand.push(op.v + 2);
       return (
         cells(s.stack.map((p) => `${p[0]}\u00a0|\u00a0${p[1]}`), {
@@ -493,6 +591,11 @@ def getMin(self):
   // ---- 7. Car fleet --------------------------------------------------------
   const fleet = {
     id: "fleet",
+    intro: {
+      problem: "Cars drive one lane to a finish line, and none can pass. A car that catches the one ahead must slow down, so they arrive together as one fleet.",
+      job: "Go from the car nearest the finish backwards. Say whether each car joins the fleet ahead or leads a new one, then count fleets.",
+      why: "Fleets reduce to a stack of arrival times, a shape that appears in many scheduling problems.",
+    },
     title: "Car fleet",
     goal: "Count the fleets that reach the finish. A faster car can't pass.",
     takeaway: "Closest car first. A car that is no slower than the fleet ahead joins it. Slower, and it leads a new fleet.",
@@ -587,6 +690,11 @@ def getMin(self):
   const BINS = [["stack", "Stack"], ["ends", "Two ends"], ["window", "Window"], ["map", "Hash map"]];
   const dispatch = {
     id: "dispatch",
+    intro: {
+      problem: "Each card is a small job. Each box is a tool: a stack, two ends moving in, a sliding window, or a hash map (a lookup table).",
+      job: "Put every card in the box that solves it with the least work.",
+      why: "Real problems never name the tool. Spotting the clue is half of solving them.",
+    },
     title: "Which tool?",
     goal: "Send each job to the tool that fits.",
     takeaway: "Waiting items resolved by a later arrival: stack. Sorted or mirrored: two ends. A moving range: window. Exact lookups: map.",

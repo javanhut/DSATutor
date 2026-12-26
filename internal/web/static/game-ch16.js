@@ -3,10 +3,15 @@
 // direction, loop order for counting, state machines and interval DP.
 (() => {
   "use strict";
-  const { int, pick, shuffle, cells, grid, picks, chips, ask } = LessonGames.kit;
+  const { int, pick, shuffle, cells, grid, picks, chips, ask, box, esc } = LessonGames.kit;
 
   const whole = (text) => (/^-?\d+$/.test(String(text).trim()) ? Number(text) : NaN);
   const same = (p, q) => p[0] === q[0] && p[1] === q[1];
+  // A numbered row that never wraps, so ten cells still fit a phone.
+  const strip = (values, { label, cls, tag }) =>
+    `<div style="display:flex;align-items:flex-end;justify-content:center;gap:3px;width:min(560px,100%)">${label ? `<span class="g-row-label" style="min-width:0;padding-right:4px">${esc(label)}</span>` : ""}${values
+      .map((v, i) => `<span style="flex:1 1 0;min-width:0;max-width:48px;display:flex;flex-direction:column;align-items:center;gap:2px"><small style="font:400 11px var(--mono);color:var(--muted)">${i}</small>${box(String(v), { cls: cls ? cls(i) : "", style: "min-width:0;width:100%;padding:6px 0;font-size:14px" })}<b class="g-tag">${tag ? esc(tag(i)) || "\u00a0" : ""}</b></span>`)
+      .join("")}</div>`;
 
   // ---- 1. Grid paths with walls ---------------------------------------------
   function pathGrid(R, C, blocks) {
@@ -25,13 +30,20 @@
 
   const paths = {
     id: "paths",
+    intro: {
+      problem: "A robot crosses a grid moving only right or down. Walls (×) block it. Each box shows how many routes lead to it from the top-left.",
+      job: "For the ? box, click every neighbour that routes can arrive from. Then type the total number of routes.",
+      why: "Counting cell by cell takes one pass over the grid. Listing every route could take billions of steps.",
+    },
     title: "Grid paths",
     goal: "Fill each cell from the cells that lead into it.",
     takeaway: "A cell's routes arrive from above or from the left. Add those, and a wall adds nothing because no route crosses it.",
     code: `for r in range(R):
     for c in range(C):
-        if wall[r][c]: paths[r][c] = 0
-        else: paths[r][c] = paths[r - 1][c] + paths[r][c - 1]`,
+        if wall[r][c]: continue            # stays 0
+        up = paths[r - 1][c] if r else 0   # r - 1 would wrap to the last row
+        left = paths[r][c - 1] if c else 0
+        paths[r][c] = 1 if r == c == 0 else up + left`,
     rounds: 3,
     setup(rng, round) {
       const [R, C] = [[3, 3], [3, 4], [4, 4]][round];
@@ -119,9 +131,9 @@
       : { up: t[i - 1][j], left: t[i][j - 1], diag: eq ? t[i - 1][j - 1] + 1 : null };
   }
 
-  function aligner({ id, title, goal, takeaway, code, edit, take }) {
+  function aligner({ id, intro, title, goal, takeaway, code, edit, take }) {
     return {
-      id, title, goal, takeaway, code,
+      id, intro, title, goal, takeaway, code,
       rounds: 3,
       setup(rng, round) {
         const [m, n, count] = [[3, 3, 3], [3, 4, 6], [4, 4, 6]][round];
@@ -188,6 +200,11 @@
 
   const lcs = aligner({
     id: "lcs",
+    intro: {
+      problem: "Two words can share letters in the same order, with gaps allowed. Each box holds the longest shared run for the left word's first i letters and the top word's first j.",
+      job: "Click the neighbouring box that the ? box takes its value from. Boxes fill row by row.",
+      why: "Comparing every pair of letter subsets takes exponential time. This table does it in one pass over the grid.",
+    },
     title: "Common letters",
     goal: "Fill the table: match goes diagonal, otherwise skip a letter.",
     takeaway: "A match extends the diagonal. A mismatch skips one letter from either word and keeps the better side.",
@@ -200,6 +217,11 @@ else:
   });
   const edit = aligner({
     id: "edit",
+    intro: {
+      problem: "Edit distance: the fewest inserts, deletes and replaces to turn one word into another. Each box holds it for the left word's first i letters and the top word's first j.",
+      job: "Click the neighbouring box that gives the ? box its cheapest total. Boxes fill row by row.",
+      why: "Spell checkers rank suggestions this way. The table finds the cheapest edits without trying every sequence.",
+    },
     title: "Edit distance",
     goal: "Fill the table with the fewest edits between two words.",
     takeaway: "Diagonal replaces, up deletes, left inserts. Equal letters make the diagonal free. Pick the cheapest.",
@@ -211,6 +233,95 @@ else:
     take: "is cheapest from",
   });
 
+  // ---- 3b. Knapsack as a table: take or skip --------------------------------
+  const KNAP_CAP = 5;
+  const knap = {
+    id: "knap",
+    intro: {
+      problem: "You pack a bag with a weight limit. Each box holds the most value possible using the items down to its row, for the weight at the top.",
+      job: "For the ? box, click the two boxes it chooses between: skip the item or take it. Then type the better value.",
+      why: "Taking an item once means reading the row above. That one rule is the whole 0/1 knapsack.",
+    },
+    title: "Take or skip",
+    goal: "Fill each box from the two boxes it chooses between.",
+    takeaway: "Skip copies the box above. Take reads the row above, one item weight to the left, and adds the value. Both read the row above, so an item is used once.",
+    code: `best[i][w] = best[i - 1][w]                      # skip
+if wt <= w:                                       # take
+    best[i][w] = max(best[i][w], best[i - 1][w - wt] + v)`,
+    rounds: 3,
+    setup(rng, round) {
+      const n = round === 0 ? 2 : 3;
+      const first = KNAP_CAP - (round === 0 ? 1 : 2);
+      let items;
+      let t;
+      for (let tries = 0; tries < 300; tries++) {
+        items = Array.from({ length: n }, (_, i) => ({ n: "ABC"[i], w: int(rng, 2, 4), v: int(rng, 2, 9) }));
+        t = [Array(KNAP_CAP + 1).fill(0)];
+        for (const it of items) t.push(t[t.length - 1].map((x, w) => (w >= it.w ? Math.max(x, t[t.length - 1][w - it.w] + it.v) : x)));
+        const prev = t[n - 1];
+        const takes = [];
+        for (let w = first; w <= KNAP_CAP; w++) takes.push(prev[w - items[n - 1].w] + items[n - 1].v > prev[w]);
+        if (takes.some(Boolean) && (round === 0 || takes.some((x) => !x))) break;
+      }
+      return { items, t, R: n, first, k: 0, got: [] };
+    },
+    prompt(s) {
+      if (s.k > KNAP_CAP - s.first) return "Row complete.";
+      const it = s.items[s.R - 1];
+      const w = s.first + s.k;
+      return `Item ${it.n}: weight ${it.w}, value ${it.v}. Weight limit ${w}. ${knapReady(s) ? "Type the better value." : "Click the two boxes it chooses between."}`;
+    },
+    view(s) {
+      const w = s.first + s.k;
+      const cur = s.k <= KNAP_CAP - s.first;
+      const rows = s.t.map((row, i) => row.map((v, c) => (i === s.R && c >= s.first ? (c === w && cur ? "?" : c < w ? v : "") : v)));
+      return (
+        grid(rows, {
+          rowHead: ["none", ...s.items.map((it) => `+${it.n}`)], colHead: Array.from({ length: KNAP_CAP + 1 }, (_, c) => c), corner: "",
+          move: (i, c) => `cell:${i},${c}`,
+          cls: (i, c) => (s.got.some((g) => same(g, [i, c])) ? "is-mark" : i === s.R && c === w && cur ? "is-on" : i === s.R && c > w ? "is-dim" : ""),
+        }) + (knapReady(s) && cur ? ask("val", `Box (+${s.items[s.R - 1].n}, ${w}) =`) : "")
+      );
+    },
+    play(s, move) {
+      const it = s.items[s.R - 1];
+      const w = s.first + s.k;
+      const need = knapNeed(s);
+      const skip = s.t[s.R - 1][w];
+      const take = w >= it.w ? s.t[s.R - 1][w - it.w] + it.v : null;
+      if (move.startsWith("val=")) {
+        const v = whole(move.slice(4));
+        if (!knapReady(s)) return { ok: false, say: "Click the boxes it chooses between first." };
+        if (Number.isNaN(v)) return { ok: false, say: "Type a whole number." };
+        if (v !== s.t[s.R][w]) return { ok: false, say: take === null ? `${it.n} is too heavy here. Copy the box above.` : `Skip gives ${skip}, take gives ${take}. Type the larger.` };
+        s.k++;
+        s.got = [];
+        return { ok: true, say: take === null ? `Too heavy, so skip: ${skip}.` : take > skip ? `Take wins: ${take - it.v} + ${it.v} = ${take}.` : `Skip wins: ${skip} is at least ${take}.` };
+      }
+      const cell = move.split(":")[1].split(",").map(Number);
+      if (s.got.some((g) => same(g, cell))) return { ok: true };
+      if (need.some((c) => same(c, cell))) {
+        s.got.push(cell);
+        return { ok: true, say: cell[1] === w ? `Skip ${it.n}: the best without it.` : `Take ${it.n}: it uses up ${it.w}, leaving ${w - it.w}.` };
+      }
+      if (cell[0] === s.R) return { ok: false, say: `That row already counts ${it.n}. Reading it could pack ${it.n} twice.` };
+      if (cell[0] < s.R - 1) return { ok: false, say: `Only the row just above is read. Older rows are out of date.` };
+      return { ok: false, say: take === null ? `${it.n} weighs more than ${w}. Only skipping is possible.` : `Not that box. Taking ${it.n} uses up ${it.w} of the ${w} weight.` };
+    },
+    best(s) {
+      const next = knapNeed(s).find((c) => !s.got.some((g) => same(g, c)));
+      return next ? `cell:${next[0]},${next[1]}` : `val=${s.t[s.R][s.first + s.k]}`;
+    },
+    hint: (s) => `Both choices live in the row above. How far left does ${s.items[s.R - 1].n}'s weight reach?`,
+    done: (s) => s.k > KNAP_CAP - s.first,
+  };
+  function knapNeed(s) {
+    const it = s.items[s.R - 1];
+    const w = s.first + s.k;
+    return w >= it.w ? [[s.R - 1, w], [s.R - 1, w - it.w]] : [[s.R - 1, w]];
+  }
+  const knapReady = (s) => s.k <= KNAP_CAP - s.first && knapNeed(s).every((c) => s.got.some((g) => same(g, c)));
+
   // ---- 4. Knapsack: which way does the row sweep? ---------------------------
   const sweepRow = (row, it, forward) => {
     const out = [...row];
@@ -221,6 +332,11 @@ else:
 
   const sweep = {
     id: "sweep",
+    intro: {
+      problem: "A bag holds at most weight 9. The row `best` shows the most value you can carry at each weight limit. Items are added one at a time by sweeping across the row.",
+      job: "For each item, pick a sweep direction and watch the row update. You win when the row ends with the true best values.",
+      why: "One row of numbers replaces a whole table, so a knapsack with a huge capacity still fits in memory.",
+    },
     title: "Sweep the row",
     goal: "Pack items into one row. Choose each sweep's direction.",
     takeaway: "Going forward lets a cell read a total this item already joined, so it is reused. Going backward keeps each item single.",
@@ -260,8 +376,7 @@ for w in range(cap, wt - 1, -1):      # 0/1: backwards
       const it = s.items[Math.min(s.idx, s.items.length - 1)];
       const live = s.at < 0 && s.idx < s.items.length;
       return (
-        cells(s.row, {
-          index: true,
+        strip(s.row, {
           label: "best",
           cls: (w) => (w === s.at ? "is-on" : s.at >= 0 && w === s.at - it.w ? "is-mark" : !s.unlimited && s.copies[w] > 1 ? "is-bad" : ""),
           tag: (w) => (s.copies[w] ? `×${s.copies[w]}` : ""),
@@ -310,6 +425,11 @@ for w in range(cap, wt - 1, -1):      # 0/1: backwards
 
   const order = {
     id: "order",
+    intro: {
+      problem: "You count the ways to make an amount from coins. The row shows the ways for each amount. Two loops fill it: one over coins, one over amounts.",
+      job: "Choose which loop goes on the outside and watch the counts build. You win when the total matches what the question asks.",
+      why: "Swapping the loops silently changes the answer. It is a classic bug in Coin Change II.",
+    },
     title: "Loop order",
     goal: "Count the ways. The loop nesting decides what counts as different.",
     takeaway: "Coins outside builds each combination in one fixed order. Amounts outside lets any coin be last, so orders count separately.",
@@ -337,7 +457,7 @@ for a in range(1, amount + 1): # ordered sequences
         : `Count the ways to make **${s.A}** from ${s.coins.join(", ")}. ${x}+${y} and ${y}+${x} are **different** ways.`;
     },
     view: (s) =>
-      cells(s.ways, { index: true, label: "ways", cls: (a) => (s.hot.includes(a) ? "is-mark" : "") }) +
+      strip(s.ways, { label: "ways", cls: (a) => (s.hot.includes(a) ? "is-mark" : "") }) +
       (s.outer ? "" : picks([{ label: "for coin: for amount", move: "outer:coins", code: true }, { label: "for amount: for coin", move: "outer:amount", code: true }])),
     play(s, move) {
       s.outer = move.split(":")[1];
@@ -401,6 +521,11 @@ for a in range(1, amount + 1): # ordered sequences
 
   const machine = {
     id: "machine",
+    intro: {
+      problem: "Each day a trader is in one situation, called a state, such as Holding. The rules limit which state tomorrow can follow today.",
+      job: "Each row is today's state and each column is tomorrow's. Click every box that is an allowed move.",
+      why: "A state machine turns messy trading rules into a few clean moves, ready for dynamic programming.",
+    },
     title: "State machine",
     goal: "Mark every move the rule allows from one day to the next.",
     takeaway: "Each situation with different rules for tomorrow needs its own state. Merge two and the machine allows moves it shouldn't.",
@@ -452,6 +577,11 @@ for a in range(1, amount + 1): # ordered sequences
 
   const burst = {
     id: "burst",
+    intro: {
+      problem: "Popping a balloon scores its number times its two neighbours' numbers. The ends count as 1. Each table box holds the best total for the balloons between walls l and r.",
+      job: "Click a box to fill, then click the balloon between its walls that should pop last.",
+      why: "Choosing the last pop splits the problem into two separate halves. That is the key to every range-based dynamic program.",
+    },
     title: "Last balloon",
     goal: "Fill the table: pick the balloon that bursts last in each range.",
     takeaway: "The last balloon is a wall that splits the range in two. The halves never interact, so each is a smaller version of the same problem.",
@@ -524,7 +654,7 @@ for a in range(1, amount + 1): # ordered sequences
   };
 
   LessonGames.add(16, {
-    levels: [paths, lcs, edit, sweep, order, machine, burst],
+    levels: [paths, lcs, edit, knap, sweep, order, machine, burst],
     forge: [
       {
         completion: 0,

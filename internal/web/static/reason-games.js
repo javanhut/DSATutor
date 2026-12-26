@@ -9,6 +9,7 @@
 //   slow(i, look)    the brute force; look(tile) counts one look. Returns the answer
 //   wrong(i, guess)  why this particular wrong answer is wrong
 //   play(i)          { moves, answer }: the fast way, one decision per move
+//   how              how the tool works and why that is safe, shown while running it
 //   scale            [slow, fast] at the size in the case's limits
 //
 // A move is { board, side, ask, opts, right, why }. right lists every option
@@ -39,6 +40,7 @@
   const games = {};
 
   games['longest-consecutive-sequence'] = {
+    how: 'The set holds every number once and can tell you instantly if one is in it. Go through the numbers, and count a run only from its first number, so nothing is counted twice.',
     scale: ['hundreds of trillions of looks', 'about 300,000'],
     gen() {
       const a = rnd(10, 20), b = rnd(40, 50), n = rnd(3, 4);
@@ -84,6 +86,7 @@
   };
 
   games['two-sum-ii'] = {
+    how: 'Add the smallest and largest numbers still in play. The list is in order, so one sum tells you which of the two can never be in the answer.',
     scale: ['450 million pairs', 'at most 30,000 moves'],
     tap: 2,
     gen() {
@@ -128,6 +131,7 @@
   };
 
   games['longest-substring-without-repeating'] = {
+    how: "Keep one unbroken stretch with no repeats. Each new song joins on the right. If it's already in the stretch, songs leave from the left until it isn't.",
     scale: ['over a billion looks', 'at most 100,000 moves'],
     gen() {
       return until(() => ({ v: range(8).map(() => 'ABCDE'[rnd(0, 4)]) }), (i) => {
@@ -171,6 +175,7 @@
   };
 
   games['daily-temperatures'] = {
+    how: "The stack holds nights still waiting for a higher price, newest on top. Each new price settles waiting nights from the top, and stops at the first one it doesn't beat.",
     scale: ['about 5 billion looks', 'at most 200,000 moves'],
     gen() {
       return until(() => ({ v: range(7).map(() => 40 + 5 * rnd(0, 9)), q: rnd(0, 3) }), (i) => {
@@ -214,6 +219,7 @@
 
   const minutes = (jobs, k) => jobs.map((p) => Math.ceil(p / k));
   games['koko-eating-bananas'] = {
+    how: "Test the speed in the middle. If it's fast enough, so is every faster one. If it's too slow, so is every slower one. Either way, about half the speeds are gone.",
     scale: ['up to 10 trillion steps', 'about 300,000'],
     gen() {
       return until(() => { const jobs = range(4).map(() => rnd(2, 12)); return { jobs, h: rnd(5, 9) }; }, (i) => {
@@ -252,6 +258,7 @@
   };
 
   games['find-median-from-data-stream'] = {
+    how: 'Split the values into a lower half and an upper half of nearly equal size. The middle is then always at the split, so the rest never needs sorting.',
     scale: ['billions of steps', 'a few million'],
     gen() {
       return until(() => ({ v: shuffle(range(20).map((j) => j + 1)).slice(0, 7) }), (i) => i.v[3] !== run(this, i) && this.play(i).moves.length >= 7);
@@ -306,6 +313,7 @@
 
   const parked = (cars, t) => cars.filter(([s, e]) => s <= t && t < e);
   games['meeting-rooms-ii'] = {
+    how: "The heap keeps each space's free time, soonest first. When a car arrives, look only at the soonest one: if it isn't free yet, no space is.",
     scale: ['10 billion checks', 'a few million'],
     gen() {
       return until(() => ({ cars: range(6).map(() => { const s = rnd(0, 20); return [s, s + rnd(3, 12)]; }).sort((a, b) => a[0] - b[0]) }), (i) => {
@@ -347,6 +355,7 @@
   const around = (c) => [c >= W ? c - W : -1, c < W * W - W ? c + W : -1, c % W ? c - 1 : -1, c % W < W - 1 ? c + 1 : -1].filter((x) => x >= 0);
   const grid = (tile) => ({ grid: true, rows: range(W).map((r) => ({ label: '', tiles: range(W).map((c) => tile(r * W + c)) })) });
   games['rotting-oranges'] = {
+    how: 'Go minute by minute. Only people who heard the news in the last minute can tell someone new, so you never need to re-check the others.',
     scale: ['about 2 billion looks', 'about 250,000'],
     // cells: 0 empty, 1 hasn't heard, 2 knows
     gen() {
@@ -389,6 +398,7 @@
 
   const NODES = 'ABCD', EDGES = [[0, 1], [0, 2], [1, 2], [1, 3], [2, 3]];
   games['network-delay-time'] = {
+    how: 'Keep the best time found so far for each server. The soonest waiting one is certain, so lock it in, then see if going through it gets its neighbours there sooner.',
     scale: ['more routes than you could ever try', 'under 100,000 steps'],
     gen() {
       return until(() => ({ w: EDGES.map(() => rnd(1, 9)) }), (i) => i.w[1] > i.w[0] + i.w[2] && run(this, i) > i.w[0] + i.w[2]);
@@ -434,6 +444,7 @@
   };
 
   games['number-of-islands-ii'] = {
+    how: 'A new platform starts as its own dock. Each different dock it touches joins with it, so the count goes up by one, then down by one per dock touched.',
     scale: ['about 900 million looks', 'about 120,000'],
     gen() {
       return until(() => ({ put: shuffle(range(W * W)).slice(0, 8) }), (i) => {
@@ -487,6 +498,7 @@
 
   const POSTAGE = [[[1, 3, 4], 6], [[1, 4, 5], 8], [[1, 3, 4], 10], [[1, 5, 7], 10], [[1, 4, 6], 8], [[2, 3, 7], 9], [[1, 5, 8], 10]];
   games['coin-change'] = {
+    how: 'Fill in the amounts from small to large. Each box holds the fewest stamps for that amount (the small number below it), so later boxes can reuse earlier ones.',
     scale: ['more tries than you could ever finish', 'about 120,000 steps'],
     gen() { const [s, amount] = POSTAGE[rnd(0, POSTAGE.length - 1)]; return { s, amount }; },
     ask: (i) => `What is the fewest stamps that add up to exactly ${i.amount}?`,
@@ -530,6 +542,7 @@
   };
 
   games['product-of-array-except-self'] = {
+    how: "Everything except one filter is two pieces: what's before it and what's after it. Build both rows by reusing the box next door, then multiply the two pieces.",
     scale: ['10 billion multiplications', 'about 300,000'],
     gen() {
       const v = range(5).map(() => rnd(2, 4)), odd = rnd(0, 2);

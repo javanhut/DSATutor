@@ -43,6 +43,12 @@
 .g-dots i.won { background: var(--accent-2); border-color: var(--accent-2); }
 .g-dots i.now { border: 3px solid var(--accent); }
 .lesson-game .g-prompt { min-height: 3.2em; margin: 18px 0 10px; font-size: 19px; line-height: 1.45; }
+.g-intro dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 16px 0; font-size: 18px; line-height: 1.45; }
+.g-intro dt { font: 500 13px/2 var(--mono); color: var(--mark); }
+.g-intro dd { margin: 0; }
+.g-intro button { margin-bottom: 18px; padding: 11px 20px; font-size: var(--fs-base); }
+.explaining :is(.g-prompt, .g-say, .g-foot) { display: none; }
+.explaining .g-stage { opacity: 0.6; }
 .g-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; min-height: 260px; padding: 26px 18px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-lg); }
 .g-stage > * { max-width: 100%; }
 .g-stage.shake { animation: g-shake 260ms ease; }
@@ -164,6 +170,9 @@ button.g-line:hover { background: rgba(var(--ink-rgb), 0.08); }
   .g-box { min-width: 38px; min-height: 42px; padding: 4px 7px; font-size: 16px; }
   .g-row, .g-bars { gap: 5px; }
   .g-top { flex-wrap: wrap; }
+  .g-foot { flex-wrap: wrap; }
+  .g-intro dl { grid-template-columns: 1fr; gap: 0; }
+  .g-intro dd { margin-bottom: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lesson-game *, .g-stage.shake { animation: none !important; }

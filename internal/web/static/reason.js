@@ -23,17 +23,17 @@
 
   // help is always there, with or without the AI.
   const STEPS = [
-    { id: 'slow', label: 'Solve', skill: 'Solving a small one by hand', title: 'Solve this one by hand',
+    { id: 'slow', goal: 'Find the right answer for this small board.', why: "You can't speed up a problem until you know exactly what it's asking.", label: 'Solve', skill: 'Solving a small one by hand', title: 'Solve this one by hand',
       help: "Just look at the board and work it out, any way you like. No method needed yet. If you can't see it, make a guess: you'll be told what's off about it." },
-    { id: 'question', label: 'Spot', skill: 'Seeing the repeated question', title: 'What did the slow way keep asking?',
+    { id: 'question', goal: 'Pick the thing the slow way has to find out again and again.', why: 'That repeated question is the wasted work. Answer it faster and the whole program gets faster.', label: 'Spot', skill: 'Seeing the repeated question', title: 'What did the slow way keep asking?',
       help: "Think of losing your keys and checking every room. The question you repeat is \"are they here?\". The slow way has one like that: something it has to find out again and again. Which one is it?" },
-    { id: 'choose', label: 'Pick', skill: 'Choosing the tool', title: 'Which tool answers that cheaply?',
+    { id: 'choose', goal: "Pick the tool that's built to answer this question.", why: 'You choose a tool by the question it answers, not by what the problem looks like.', label: 'Pick', skill: 'Choosing the tool', title: 'Which tool answers that cheaply?',
       help: 'Each tool is good at one question, written under its name. Find the one closest to the question at the top. You don\'t need to know how the tool works inside.' },
-    { id: 'play', label: 'Run', skill: 'Running the tool', title: 'Now you run it',
+    { id: 'play', goal: 'Make each decision the tool would make, until it reaches the answer.', why: 'Doing it yourself shows where the time is saved: each move skips work the slow way repeats.', label: 'Run', skill: 'Running the tool', title: 'Now you run it',
       help: 'You are the program. Each turn shows what the tool remembers so far, and you make its next decision. Use only what is on the board.' },
-    { id: 'twist', label: 'Twist', skill: 'Knowing when it breaks', title: 'One fact changes',
+    { id: 'twist', goal: 'Decide whether your tool still works after the change, and why.', why: 'Knowing what a tool depends on tells you when not to use it.', label: 'Twist', skill: 'Knowing when it breaks', title: 'One fact changes',
       help: "Your approach relied on something being true. Ask whether it's still true after the change. If it is, the approach still works, even if the details look different." },
-    { id: 'clue', label: 'Clue', skill: 'Finding the clue', title: 'Tap the words that gave it away',
+    { id: 'clue', goal: 'Tap the part of the story that points to this tool.', why: "It's the signal to look for when a new problem doesn't name its topic.", label: 'Clue', skill: 'Finding the clue', title: 'Tap the words that gave it away',
       help: 'Which part of the story would make you think of this tool next time? The other parts are true too, but they fit many different tools.' },
   ];
   const stepAt = (id) => STEPS.findIndex((s) => s.id === id);
@@ -354,8 +354,10 @@
     root.innerHTML = `<div class="tm-page rs-page">
       <div class="tm-bar"><button class="tm-link" id="rs-home">← All cases</button><span class="tm-muted">Case ${number(view.id)}</span></div>
       <ol class="rs-steps" aria-label="Steps">${STEPS.map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"${i === at ? ' aria-current="step"' : ''}>${s.label}</li>`).join('')}</ol>
-      ${run.step === 'clue' ? '' : `<details class="rs-story"${at < 1 ? ' open' : ''}><summary>The story</summary><p>${esc(c.story)}</p><p class="tm-muted">${c.limits.map(esc).join(' · ')}</p></details>`}
+      ${run.step === 'clue' ? '' : `<details class="rs-story"${at < 1 ? ' open' : ''}><summary>The problem</summary><p>${esc(c.story)}</p><p class="tm-muted">${c.limits.map(esc).join(' · ')}</p></details>`}
       <section class="rs-step"><h1>${esc(meta.title)}</h1>
+        ${run.step === 'play' && run.move ? '' : `<dl class="rs-brief"><div><dt>Goal</dt><dd>${esc(meta.goal)}</dd></div><div><dt>Why</dt><dd>${esc(meta.why)}</dd></div></dl>`}
+        ${run.step === 'play' ? `<p class="rs-how"><strong>${esc(tool(c.options.find((o) => o.verdict === 'best').tool).name)}.</strong> ${esc(window.reasonGames[view.id].how)}</p>` : ''}
         ${step.body}
         ${run.miss ? resultHtml(false, run.miss.lead || 'Not quite', run.miss.text, run.miss.more) : ''}
         ${run.ok && step.won ? resultHtml(true, step.won.lead, step.won.text, step.won.more) : ''}

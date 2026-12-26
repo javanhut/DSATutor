@@ -40,7 +40,7 @@ const words = (s) => String(s).replace(/`[^`]*`/g, "x").split(/\s+/).filter((w) 
 const viewWords = (html) =>
   words(html.replace(/<div class="g-code"[\s\S]*?<\/div>|<pre[\s\S]*?<\/pre>|<svg[\s\S]*?<\/svg>|<div class="g-tiles">[\s\S]*?<\/div>/g, " ").replace(/<[^>]*>/g, " "));
 
-const LIMIT = { goal: 16, prompt: 30, say: 30, takeaway: 32, view: 75 };
+const LIMIT = { intro: 32, goal: 16, prompt: 30, say: 30, takeaway: 32, view: 75 };
 
 for (const ch of chapters) {
   if (only && !only.includes(ch.number)) continue;
@@ -78,6 +78,11 @@ for (const ch of chapters) {
     if (!level.id || !level.title || !level.goal || !level.takeaway) fail(`${lv} needs id, title, goal and takeaway`);
     if (ids.has(level.id)) fail(`${lv}: duplicate id`);
     ids.add(level.id);
+    for (const part of ["problem", "job", "why"]) {
+      const text = level.intro?.[part];
+      if (words(text || "") < 4) fail(`${lv} needs intro.${part}: one plain sentence shown before play (docs/lesson-games.md, "The intro")`);
+      else cap(text, "intro");
+    }
     cap(level.goal, "goal");
     cap(level.takeaway, "takeaway");
 

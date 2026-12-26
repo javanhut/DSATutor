@@ -225,6 +225,11 @@ const LessonGames = (() => {
       kind: "forge",
       title: `Code forge: ${source.title}`,
       goal: "Rebuild the missing lines of code.",
+      intro: {
+        problem: item.brief,
+        job: "Click a tile to fill the highlighted blank. Some tiles look right but break the code.",
+        why: "You have made these moves by hand. This turns them into code you can write yourself.",
+      },
       takeaway: item.takeaway || "That is the whole algorithm. You can write this from scratch now.",
       rounds: 1,
       setup(rng) {
@@ -276,6 +281,11 @@ const LessonGames = (() => {
       kind: "boss",
       title: "Boss round",
       goal: "Answer from memory. No peeking at the notes.",
+      intro: {
+        problem: "Quick questions on everything this chapter's levels showed you.",
+        job: "Pick the best answer. A wrong pick tells you why, then you try again.",
+        why: "Pulling an idea out of your own memory is what makes it stay there.",
+      },
       takeaway: "Recalling it is what makes it stick. Come back tomorrow and beat it again.",
       rounds: items.length,
       setup(rng, round) {
@@ -393,12 +403,15 @@ const LessonGames = (() => {
         <h2 tabindex="-1">${esc(run.level.title)}</h2>
         <span class="g-dots"></span>
       </header>
+      <div class="g-intro"></div>
       <p class="g-prompt"></p>
       <div class="g-stage"></div>
       <div class="g-say" role="status" aria-live="polite"></div>
       <footer class="g-foot">
         <button type="button" class="ghost" data-act="hint">Hint</button>
         <button type="button" class="ghost" data-act="again">Restart round</button>
+        <button type="button" class="ghost" data-act="intro">What is this level?</button>
+        ${canAsk() ? '<button type="button" class="ghost" data-act="ask">Ask the tutor</button>' : ""}
       </footer>
     </div>`;
     host.onclick = onClick;
@@ -424,9 +437,29 @@ const LessonGames = (() => {
       move(`${run.held}>${target.dataset.drop}`);
     };
     newRound();
+    // A level already won opens straight on the board; the button still explains it.
+    showIntro(!savedStars(ch)[run.level.id]);
     host.querySelector("h2").focus({ preventScroll: true });
     host.scrollIntoView?.({ block: "start" });
   }
+
+  // The problem, the job and the reason, above the board they describe. The
+  // board stays visible but can't be played until the intro is closed.
+  function showIntro(open) {
+    const { host, level } = run;
+    const { problem, job, why } = level.intro || {};
+    open = open && !!problem;
+    host.querySelector(".g-play").classList.toggle("explaining", open);
+    host.querySelector(".g-stage").inert = open;
+    host.querySelector(".g-intro").innerHTML = open
+      ? `<dl><dt>The problem</dt><dd>${rich(problem)}</dd><dt>Your job</dt><dd>${rich(job)}</dd><dt>Why it matters</dt><dd>${rich(why)}</dd></dl>
+         <button type="button" class="primary" data-act="play">Got it, play</button>`
+      : "";
+  }
+
+  // The tutor is optional, and its sidebar button is hidden without one.
+  const tutorButton = () => document.getElementById("tutor-toggle");
+  const canAsk = () => tutorButton() && !tutorButton().classList.contains("hidden");
 
   function newRound() {
     const r = run;
@@ -487,6 +520,15 @@ const LessonGames = (() => {
     if (act === "level") return startLevel(run.host, run.ch, run.index + 1);
     if (act === "practice") return showLessonTab("practice");
     if (act === "hint") return hint();
+    if (act === "ask") return tutorButton().click();
+    if (act === "intro") {
+      showIntro(true);
+      return run.host.scrollIntoView?.({ block: "start" });
+    }
+    if (act === "play") {
+      showIntro(false);
+      return run.host.querySelector(".g-stage :is([data-move], [data-drag], input)")?.focus({ preventScroll: true });
+    }
     const src = e.target.closest("[data-drag]");
     if (src) {
       // Tap to pick up, tap a target to put down: drag without a mouse.

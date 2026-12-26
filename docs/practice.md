@@ -52,7 +52,8 @@ until the case is finished. Each is a puzzle of six short moves:
 5. **Twist**: one fact changes; pick whether the approach survives, and why.
 6. **Clue**: tap the words in the story that pointed to the tool.
 
-Every tap is checked, and a wrong one says what is wrong with that thought.
+Each step opens with its goal and why it matters, and step 4 says how the tool
+works. Every tap is checked, and a wrong one says what is wrong with that thought.
 Nothing has to be typed except the number in step 1. "What is this step
 asking?" always works. The box below it takes questions and ideas in the
 learner's own words and needs Ollama; the page sends the model the correct

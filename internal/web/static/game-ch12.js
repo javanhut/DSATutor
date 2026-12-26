@@ -2,7 +2,10 @@
 // un-choose) so the same board teaches the walk, pruning and duplicate skipping.
 (() => {
   "use strict";
-  const { int, shuffle, distinct, cells, picks, chips, box, bin, graph, grid, code } = LessonGames.kit;
+  const { int, shuffle, distinct, cells, picks, chips, box, bin, grid, code } = LessonGames.kit;
+
+  // Phones show about three quarters of a board's width, so keep nodes inside it.
+  const graph = (o) => LessonGames.kit.graph({ ...o, nodes: o.nodes.map((n) => ({ ...n, x: 4 + n.x * 0.72 })) });
 
   const sorted = (list) => [...list].sort((a, b) => a - b);
   const keyOf = (p) => p.join(",");
@@ -29,6 +32,10 @@
     ((s.k ? p.length === s.k : true) ? 1 : 0) + kids(s, p).reduce((n, i) => n + (twin(s, p, i) ? 0 : answers(s, [...p, i])), 0);
   const nodes = (s, p = []) => 1 + kids(s, p).reduce((n, i) => n + (twin(s, p, i) ? 0 : nodes(s, [...p, i])), 0);
 
+  // Calls a search makes when it never enters a dead branch.
+  const liveCalls = (s, p = []) =>
+    kids(s, p).reduce((n, i) => (twin(s, p, i) || !alive(s, [...p, i]) ? n : n + 1 + liveCalls(s, [...p, i])), 0);
+
   function walkSetup(rng, { n, k = 0, dups = null, prune = false, auto = false }) {
     let nums;
     if (dups) {
@@ -39,6 +46,7 @@
     s.total = answers({ ...s, prune: false });
     s.brute = nodes({ ...s, prune: false }) - 1;
     if (!k) s.found.push("[]");
+    if (prune) s.limit = liveCalls(s) + 1;
     return s;
   }
 
@@ -79,7 +87,7 @@
 
   function walkView(s) {
     const info = { Path: show(s, s.path), Found: `${s.found.length} of ${s.total}` };
-    if (s.prune) Object.assign(info, { Calls: s.calls, "Brute force": s.brute });
+    if (s.prune) Object.assign(info, { Calls: `${s.calls} of ${s.limit}`, "Brute force": s.brute });
     return (
       treeView(s) +
       cells(s.nums, {
@@ -114,7 +122,10 @@
     if (s.prune && !alive(s, [...p, i])) {
       const rest = s.nums.length - 1 - i;
       const need = s.k - p.length - 1;
-      return { ok: false, say: `After ${v} only ${plural(rest, "number")} remain, and ${plural(need, "slot")} still need filling. A dead end, and every call into it is wasted.` };
+      // A dead call is still a call: it spends the budget and then backs out.
+      s.calls++;
+      const say = `After ${v} only ${plural(rest, "number")} remain, and ${plural(need, "slot")} still need filling. A dead end: that call was wasted.`;
+      return s.calls > s.limit ? { ok: false, reset: true, say: `${say} Out of calls.` } : { ok: false, say };
     }
     (s.explored[keyOf(p)] ||= []).push(i);
     p.push(i);
@@ -136,6 +147,11 @@
   // ---- 1. Choose, explore, un-choose ---------------------------------------
   const walk = {
     id: "walk",
+    intro: {
+      problem: "Every pair of numbers from this list is an answer. Each click on a number takes one step down a tree of choices.",
+      job: "Click a number to step down. When nothing is left to try at a spot, click Un-choose to step back up. Find every pair.",
+      why: "Walking a tree of choices lists every answer once, and misses none.",
+    },
     title: "Walk the tree",
     goal: "List every combination by walking the decision tree.",
     takeaway: "Choose a number, explore below it, then un-choose to try the next sibling. Each answer is one root-to-node path.",
@@ -163,6 +179,11 @@
   const stale = (s) => s.used.findIndex((u, i) => u && !s.path.includes(i));
   const undoLevel = {
     id: "undo",
+    intro: {
+      problem: "Orderings of three numbers. The `path` holds your choices, and a `used` row remembers which numbers are in it so none is picked twice.",
+      job: "Pick numbers to build orderings, and take choices back when a branch is finished. Record the number asked for.",
+      why: "Backtracking reuses one path again and again. State you forget to restore silently breaks later branches.",
+    },
     title: "Clean un-choose",
     goal: "Find permutations. Un-choose must restore everything.",
     takeaway: "Un-choose undoes every piece of state that choose touched, in reverse. A stale `used[i]` hides answers from the siblings.",
@@ -233,7 +254,7 @@ used[i] = False`,
   const JOBS = [
     ["All subsets of 4 different numbers", "start"],
     ["Every team of 3 from 8 players", "start"],
-    ["Pick 3 digits that sum to 15", "start"],
+    ["Pick 3 different digits that sum to 15", "start"],
     ["Every ordering of 4 books on a shelf", "used"],
     ["Every arrangement of 4 different letters", "used"],
     ["Seat 5 guests in a row, every way", "used"],
@@ -259,6 +280,11 @@ used[i] = False`,
   };
   const tool = {
     id: "tool",
+    intro: {
+      problem: "Each card is a problem that asks for every answer. Each box is a way to loop over the choices so answers don't repeat or go missing.",
+      job: "Drag each problem to the loop that fits it. Tap a problem, then a box, if you can't drag.",
+      why: "The wrong loop gives missing answers, or the same answer twice.",
+    },
     title: "Which loop?",
     goal: "Send each problem to the loop that avoids repeats.",
     takeaway: "Order irrelevant: start index. Order matters: `used[]`. Items reusable: recurse with `i`. Repeated values: sort and skip twins.",
@@ -292,6 +318,11 @@ used[i] = False`,
   // ---- 4. Skip twins at the same depth only --------------------------------
   const twins = {
     id: "twins",
+    intro: {
+      problem: "The list has repeated numbers, sorted so equal ones sit side by side. Two different paths can build the same subset.",
+      job: "Click numbers to walk down, and record every different subset once. Click Un-choose to step back up.",
+      why: "Real data repeats. Handling repeats keeps the answer clean and the search small.",
+    },
     title: "Twins",
     goal: "List every different subset of a list with repeats.",
     takeaway: "After sorting, skip a value that equals the previous one at the same depth. Deeper down the second copy is still allowed.",
@@ -315,6 +346,11 @@ for i in range(start, len(nums)):
   // ---- 5. Prune with a call budget -----------------------------------------
   const prune = {
     id: "prune",
+    intro: {
+      problem: "You list every combination of a few numbers. Some choices can never fill all the slots, because too few numbers are left after them.",
+      job: "Record every combination in as few calls as you can. Each number you click is one call, and a wasted call counts against you.",
+      why: "Cutting a hopeless choice skips everything below it, which can save most of the search.",
+    },
     title: "Cut dead ends",
     goal: "Find every combination in as few calls as possible.",
     takeaway: "Check a choice before you recurse. If too few numbers remain to fill the slots, the whole subtree is skipped for free.",
@@ -326,7 +362,7 @@ for i in range(start, len(nums)):
     path.pop()`,
     rounds: 3,
     setup: (rng, round) => walkSetup(rng, { n: [4, 5, 5][round], k: [3, 2, 3][round], prune: true, auto: true }),
-    prompt: (s) => `Record every combination of ${s.k}. The calls counter should beat brute force by a lot.`,
+    prompt: (s) => `Record every combination of ${s.k} in at most ${s.limit} calls.`,
     view: walkView,
     play: walkPlay,
     best: walkBest,
@@ -349,6 +385,11 @@ for i in range(start, len(nums)):
   };
   const queens = {
     id: "queens",
+    intro: {
+      problem: "A queen attacks along her row, column and both diagonals. Place one queen in each row so that none attacks another.",
+      job: "Click a square in the marked row. If a row has no safe square, take back the last queen.",
+      why: "Each square must be checked fast. Three small sets answer it in one lookup, so the search stays quick.",
+    },
     title: "Queens",
     goal: "Place a queen in every row, none attacking another.",
     takeaway: "One queen per row, and three sets answer 'attacked?' in one lookup: columns, `r - c`, `r + c`. Un-choose removes all three.",
@@ -507,6 +548,11 @@ def place(row, col):
   ];
   const bughunt = {
     id: "bughunt",
+    intro: {
+      problem: "Each program should list every answer, but its output is wrong. Exactly one line causes it.",
+      job: "Read the output, then click the line that causes it.",
+      why: "Backtracking bugs look alike. Reading from the wrong output back to its cause is the quickest fix.",
+    },
     title: "Bug hunt",
     goal: "Click the line that causes the wrong output.",
     takeaway: "Classic backtracking bugs: recording `path` not a copy, returning inside the loop, a wrong next start, a wrong twin test, `break` for `continue`.",
@@ -563,7 +609,7 @@ def place(row, col):
       {
         check: 1,
         q: "Every combination of k numbers from 1..9 that sum to n, each used once. Which approach?",
-        picks: ["Sliding window over 1..9", "Backtracking: start index, recurse with `i + 1`", "DP that counts the ways", "Binary search per number"], answer: 1,
+        picks: ["A sliding window that grows across 1 to 9", "Backtracking with a start index and `i + 1`", "DP that counts the number of ways to reach n", "Binary search on the numbers for each sum"], answer: 1,
         why: "'Return every' means list them. A start index with `i + 1` uses each number once.",
         miss: { 0: "A window finds contiguous runs only.", 2: "Counting does not list the combinations." },
       },
@@ -577,7 +623,7 @@ def place(row, col):
       {
         check: 3,
         q: "Why record `path[:]` and not `path`?",
-        picks: ["A copy stops later pops from emptying saved answers", "Slicing is faster than appending", "It removes duplicate answers", "It stops the recursion from looping"], answer: 0,
+        picks: ["A copy stays unchanged when later pops happen", "Slicing is faster than appending to the list", "It removes duplicate answers from the result", "It stops the recursion from looping forever"], answer: 0,
         why: "`path` is one shared list. A copy freezes the answer as it is now.",
         miss: { 1: "Speed is not the point.", 2: "Duplicates come from the choices, not from copying." },
       },
@@ -591,7 +637,7 @@ def place(row, col):
       {
         check: 5,
         q: "How do you choose between a start index and `used[]`?",
-        picks: ["Do [1, 2] and [2, 1] count as different answers?", "Is the input sorted?", "Is the input smaller than 10?", "Is the answer a list of lists?"], answer: 0,
+        picks: ["Do [1, 2] and [2, 1] count as two answers?", "Is the input already sorted, smallest first?", "Is the input smaller than ten numbers?", "Is the final answer a list of lists?"], answer: 0,
         why: "Order irrelevant: start index. Order is the answer: `used[]`.",
         miss: { 1: "Sorting matters only for skipping twins.", 3: "Both produce lists of lists." },
       },

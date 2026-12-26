@@ -33,6 +33,11 @@
   const TURNS = { cw: ["T", "R"], ccw: ["T", "U"], half: ["R", "U"], anti: ["T", "R", "U"] };
   const rotate = {
     id: "rotate",
+    intro: {
+      problem: "A grid of numbers must be turned to match the target. You may only transpose (swap across the diagonal), reverse every row, or reverse the order of the rows.",
+      job: "Pick moves so your grid becomes the target within the move budget.",
+      why: "Image and board code rotates in place with no second grid, which saves memory.",
+    },
     title: "Turn the grid",
     goal: "Reach the target grid in as few moves as it takes.",
     takeaway: "A quarter turn is a transpose plus one reversal. Which reversal decides clockwise or counter-clockwise. Order matters.",
@@ -87,6 +92,11 @@ for row in m:
   const SIDES = ["top", "right", "bottom", "left"];
   const spiral = {
     id: "spiral",
+    intro: {
+      problem: "Visit every cell of a grid in spiral order: along the top, down the right, back along the bottom, up the left, then inward. The four numbers are the walls still open.",
+      job: "Click the next side, clockwise. Click Done when nothing is left.",
+      why: "Spiral and layer-by-layer walks power image processing and many grid interview questions.",
+    },
     title: "Spiral walk",
     goal: "Walk every cell once, clockwise, and know when to stop.",
     takeaway: "Each side you walk moves its wall inward. When the walls cross, nothing is left: stop before the next side revisits cells.",
@@ -146,6 +156,11 @@ for row in m:
   };
   const zeroes = {
     id: "zeroes",
+    intro: {
+      problem: "If a grid cell is 0, its whole row and column must become 0. You may not use a second grid, so row 0 and column 0 (purple) can hold notes.",
+      job: "Press the five steps in a safe order. Each step changes the grid.",
+      why: "Constant extra memory matters when the grid has millions of cells.",
+    },
     title: "Markers in the margin",
     goal: "Zero every row and column that holds a 0, with no extra grid.",
     takeaway: "Row 0 and column 0 double as notes. Record what they held first, and clear them last or the notes wipe everything.",
@@ -159,20 +174,22 @@ if first_col: clear column 0`,
       m[int(rng, 1, 3)][int(rng, 1, 3)] = 0;
       if (round >= 1) m[0][int(rng, 1, 3)] = 0;
       if (round >= 2) m[int(rng, 1, 3)][0] = 0;
-      return { m, want: zeroed(m), rem: false, marked: false, filled: false, r0: false, c0: false, fr: false, fc: false };
+      return { m, order: shuffle(rng, [0, 1, 2, 3, 4]), want: zeroed(m), rem: false, marked: false, filled: false, r0: false, c0: false, fr: false, fc: false };
     },
     prompt: () => "Zero every row and column that holds a 0. Do it in the right order.",
     view(s) {
       return (
         grid(s.m, { cls: (r, c) => (s.m[r][c] === 0 ? "is-bad" : r === 0 || c === 0 ? "is-mark" : "") }) +
         (s.rem ? chips({ "Row 0 had a 0": s.fr ? "yes" : "no", "Column 0 had a 0": s.fc ? "yes" : "no" }) : "") +
-        picks([
-          { label: "Note row 0 and column 0", move: "note" },
-          { label: "Mark using row 0 and column 0", move: "mark" },
-          { label: "Zero inner cells by their markers", move: "fill" },
-          { label: "Clear row 0", move: "row0" },
-          { label: "Clear column 0", move: "col0" },
-        ])
+        picks(
+          [
+            { label: "Note row 0 and column 0", move: "note" },
+            { label: "Mark using row 0 and column 0", move: "mark" },
+            { label: "Zero inner cells by their markers", move: "fill" },
+            { label: "Clear row 0", move: "row0" },
+            { label: "Clear column 0", move: "col0" },
+          ].map((_, i, all) => all[s.order[i]]),
+        )
       );
     },
     play(s, move) {
@@ -228,6 +245,11 @@ if first_col: clear column 0`,
   const digitsOf = (n) => String(n).split("").map(Number);
   const carry = {
     id: "carry",
+    intro: {
+      problem: "Add two numbers digit by digit, like on paper. Each column adds two digits plus any carry from the column to its right.",
+      job: "Click the column to start, then give each column's written digit and its carry.",
+      why: "Computers do this for numbers too long for one machine word, such as huge ids or keys.",
+    },
     title: "Carry the one",
     goal: "Add two numbers one column at a time.",
     takeaway: "Start at the lowest digit. Write total % 10, carry total // 10, and don't lose the last carry.",
@@ -238,8 +260,11 @@ while i >= 0 or j >= 0 or carry:
     carry = total // 10`,
     rounds: 3,
     setup(rng, round) {
+      // Round 0 carries inside the sum but never out of it, so a leading 1 is wrong.
+      let [a0, b0] = [int(rng, 25, 49), int(rng, 25, 49)];
+      while ((a0 % 10) + (b0 % 10) < 10) [a0, b0] = [int(rng, 25, 49), int(rng, 25, 49)];
       const [a, b] = [
-        [int(rng, 55, 99), int(rng, 45, 99)],
+        [a0, b0],
         [int(rng, 556, 989), int(rng, 445, 899)],
         [pick(rng, [99, 999]), int(rng, 1, 9)],
       ][round];
@@ -323,6 +348,11 @@ while i >= 0 or j >= 0 or carry:
   // ---- 5. Where a product lands --------------------------------------------------------------
   const place = {
     id: "place",
+    intro: {
+      problem: "Multiply two numbers digit by digit. Each product of two digits belongs in one slot of the result, and each slot holds one digit.",
+      job: "Click the slot for each product. Then carry from any slot holding 10 or more.",
+      why: "This is how very large numbers are multiplied without a built-in integer type.",
+    },
     title: "Long multiplication",
     goal: "Drop each digit product into its slot, then carry.",
     takeaway: "Digit i of one number times digit j of the other lands in slot i + j + 1. Carry afterwards, ten units for one of the next place.",
@@ -333,8 +363,8 @@ res[k] %= 10`,
     rounds: 3,
     setup(rng, round) {
       const [m, n] = [[2, 2], [3, 2], [3, 3]][round];
-      const x = Array.from({ length: m }, (_, k) => int(rng, k ? 0 : 1, 9));
-      const y = Array.from({ length: n }, (_, k) => int(rng, k ? 0 : 1, 9));
+      const x = Array.from({ length: m }, (_, k) => int(rng, 1, 9));
+      const y = Array.from({ length: n }, (_, k) => int(rng, 1, 9));
       const pairs = [];
       for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--) pairs.push([i, j]);
       return { x, y, res: Array(m + n).fill(0), pairs, k: 0 };
@@ -389,6 +419,11 @@ res[k] %= 10`,
   const bitsOf = (n) => n.toString(2).split("").map(Number);
   const power = {
     id: "power",
+    intro: {
+      problem: "You want x multiplied by itself N times. Each multiplication costs one. The base is x to some power, and exponents add when you multiply.",
+      job: "Build x^N within the budget. The binary digits of N show which you have used.",
+      why: "Doing 10^18 multiplications is impossible. About 60 rounds is not, which is what makes modular powers fast.",
+    },
     title: "Fast power",
     goal: "Build x to the power N with few multiplications.",
     takeaway: "Read the exponent in binary. Multiply in the base on each 1 bit, then square it and shift. About log N rounds.",

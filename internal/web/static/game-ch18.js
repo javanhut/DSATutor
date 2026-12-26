@@ -38,6 +38,11 @@
   };
   const clash = {
     id: "clash",
+    intro: {
+      problem: "An interval is a start and an end, like a meeting from 1 to 5. Two intervals clash if some moment belongs to both. Each card shows a pair on a number line.",
+      job: "Drag each pair to Clash or Clear. The card says whether it is a meeting (may touch end to start) or a range (ends included).",
+      why: "Calendars and bookings all start with this one test. Get it wrong and reservations double up.",
+    },
     title: "Clash or clear",
     goal: "Sort each pair of intervals into Clash or Clear.",
     takeaway: "Two intervals clash unless one is over before the other starts. Only touching depends on the rules: meetings may touch, ranges share the point.",
@@ -108,6 +113,11 @@
   }
   const merge = {
     id: "merge",
+    intro: {
+      problem: "Busy slots are intervals on a timeline. Merging joins overlapping slots into blocks. The slots arrive sorted by start, and the green bar shows the blocks so far.",
+      job: "For each new slot, start a new block or merge it in, and say where the block now ends.",
+      why: "10,000 slots need about 50 million pair checks. One pass over sorted slots needs 10,000 steps.",
+    },
     title: "Merge builder",
     goal: "Fold sorted intervals into blocks, one at a time.",
     takeaway: "Compare with the last block only, and give it the larger end. A smaller end would shrink it.",
@@ -203,6 +213,11 @@
   };
   const sortkey = {
     id: "sortkey",
+    intro: {
+      problem: "Each bar is a meeting or booking. Two tasks look alike but need different sweep orders. You choose the order, then watch one pass run.",
+      job: "Pick the sort that makes the sweep give the right answer for the task.",
+      why: "One sort plus one pass beats comparing every pair. The wrong order quietly gives a wrong answer.",
+    },
     title: "Pick the order",
     goal: "Choose how to sort so a single sweep gives the right answer.",
     takeaway: "Sort by start to build blocks. Sort by end to choose which to keep: the one that frees the room first leaves the most time.",
@@ -229,8 +244,9 @@
       })[s.task][s.task === "select" ? (s.ivs.length > 5 ? 1 : 0) : 0] + " Pick the order to sweep in.",
     view(s) {
       const n = s.ivs.length;
+      const M = Math.max(...s.ivs.map((iv) => iv[1])) + 1;
       const rows = [];
-      if (s.task === "merge" && s.key) rows.push(lane("blocks", (s.step ? s.trace.snaps[Math.min(s.step, n) - 1] : []).map((b) => bar(b, 21, "good")).join("")));
+      if (s.task === "merge" && s.key) rows.push(lane("blocks", (s.step ? s.trace.snaps[Math.min(s.step, n) - 1] : []).map((b) => bar(b, M, "good")).join("")));
       s.order.forEach((iv, k) => {
         let tone = "plain";
         let dim = false;
@@ -240,7 +256,7 @@
             else dim = true;
           } else if (k === s.step) tone = "on";
         }
-        rows.push(lane(fmt(iv), bar(iv, 21, tone, dim)));
+        rows.push(lane(fmt(iv), bar(iv, M, tone, dim)));
       });
       const keys = s.key
         ? chips(s.task === "select" ? { Kept: s.trace.flags.slice(0, s.step).filter(Boolean).length } : { Blocks: s.step ? s.trace.snaps[Math.min(s.step, n) - 1].length : 0 })
@@ -293,6 +309,11 @@
   };
   const sweep = {
     id: "sweep",
+    intro: {
+      problem: "Each meeting needs a room while it runs. A start event adds a room in use and an end event frees one. The tags show the count after each event.",
+      job: "Click the events in time order, then say how many rooms were needed at once.",
+      why: "Booking systems size rooms, servers and seats by their busiest moment, not their average.",
+    },
     title: "Peak rooms",
     goal: "Walk the timeline and find how many rooms are needed.",
     takeaway: "Add one at each start, subtract one at each end, and keep the highest reading. At the same time, process ends first.",
@@ -319,7 +340,7 @@ for _, change in events:
       }
       return { ev: [[0, 1], [4, -1], [4, 1], [6, -1], [2, 1], [5, -1]].sort((x, y) => x[0] - y[0]), taken: [], cur: 0, hist: [], peak: 2 };
     },
-    prompt: (s) => (s.taken.length < s.ev.length ? "Process the events in time order. A room freed at 5 can host a meeting that starts at 5." : "The sweep is over. How many rooms did you need?"),
+    prompt: (s) => (s.taken.length < s.ev.length ? "Process the events in time order." : "The sweep is over. How many rooms did you need?"),
     view(s) {
       const left = s.ev.map((_, i) => i).filter((i) => !s.taken.includes(i));
       const hist = cells(s.hist.map((h) => h[0]), { tag: (i) => `${s.hist[i][1]} ${s.hist[i][2] > 0 ? "in" : "out"}` });
@@ -376,6 +397,11 @@ for _, change in events:
   }
   const insert = {
     id: "insert",
+    intro: {
+      problem: "A tidy list of busy slots is sorted and none overlap. One new slot arrives, shown at the top. Slots that touch it must become one.",
+      job: "For each existing slot, say whether it ends before the new one, touches it, or starts after it.",
+      why: "The list is already sorted, so one pass beats re-sorting and re-merging everything.",
+    },
     title: "Squeeze one in",
     goal: "Place one new interval into a sorted, tidy list.",
     takeaway: "Three phases in one pass: copy those that end before it, merge those that touch it, copy the rest. Each merge grows the new interval.",
@@ -407,8 +433,9 @@ out.append(new); out += iv[i:]`,
     },
     prompt: (s) => (s.i < s.ivs.length ? `Where does **${fmt(s.ivs[s.i])}** sit against the new interval? Touching counts.` : "Placed."),
     view(s) {
-      const rows = [lane("new", bar(s.nw, 32, "mark"))];
-      s.ivs.forEach((iv, k) => rows.push(lane(fmt(iv), bar(iv, 32, k === s.i ? "on" : s.marks[k] === "hit" ? "good" : "plain", k < s.i && s.marks[k] !== "hit"))));
+      const M = Math.max(s.nw[1], ...s.ivs.map((iv) => iv[1])) + 1;
+      const rows = [lane("new", bar(s.nw, M, "mark"))];
+      s.ivs.forEach((iv, k) => rows.push(lane(fmt(iv), bar(iv, M, k === s.i ? "on" : s.marks[k] === "hit" ? "good" : "plain", k < s.i && s.marks[k] !== "hit"))));
       return (
         stack(rows) +
         (s.i < s.ivs.length
@@ -454,6 +481,11 @@ out.append(new); out += iv[i:]`,
   const meet = (a, b) => [Math.max(a[0], b[0]), Math.min(a[1], b[1])];
   const intersect = {
     id: "intersect",
+    intro: {
+      problem: "Two people each have a sorted list of busy slots, with no overlaps inside a list. The bottom lane marks the time when both are busy.",
+      job: "Record each overlap, then move past the slot that ends first, until a list runs out.",
+      why: "Checking every top slot against every bottom slot is slow. Two markers walking along do it in one pass.",
+    },
     title: "Two lanes",
     goal: "Collect where the two lists overlap.",
     takeaway: "The overlap is [larger start, smaller end]. Move past whichever interval ends first: it can't meet anything else.",
@@ -480,9 +512,10 @@ else: j += 1`,
     },
     prompt: (s) => (s.i < s.A.length && s.j < s.B.length ? `Compare **${fmt(s.A[s.i])}** with **${fmt(s.B[s.j])}**. Closed ends: touching counts.` : "One list ran out. Nothing else can meet."),
     view(s) {
-      const laneOf = (L, cur, label, tone) => lane(label, L.map((iv, k) => bar(iv, 32, k === cur ? tone : "plain", k < cur)).join(""));
+      const M = Math.max(...s.A.map((iv) => iv[1]), ...s.B.map((iv) => iv[1])) + 1;
+      const laneOf = (L, cur, label, tone) => lane(label, L.map((iv, k) => bar(iv, M, k === cur ? tone : "plain", k < cur)).join(""));
       return (
-        stack([laneOf(s.A, s.i, "top", "on"), laneOf(s.B, s.j, "bottom", "mark"), lane("shared", s.out.map((iv) => bar(iv, 32, "good")).join(""))]) +
+        stack([laneOf(s.A, s.i, "top", "on"), laneOf(s.B, s.j, "bottom", "mark"), lane("shared", s.out.map((iv) => bar(iv, M, "good")).join(""))]) +
         picks([{ label: "Record the overlap", move: "record" }, { label: "Move top on", move: "adv:a" }, { label: "Move bottom on", move: "adv:b" }])
       );
     },
@@ -524,6 +557,11 @@ else: j += 1`,
   }
   const covered = {
     id: "covered",
+    intro: {
+      problem: "An interval is covered when another interval contains it completely. Covered ones add nothing. The list is sorted by start.",
+      job: "Mark each interval Keep or Covered. The chip shows the furthest end among those you kept.",
+      why: "Dropping redundant ranges shrinks schedules, coverage maps and reports before more work.",
+    },
     title: "Covered",
     goal: "Mark which intervals are kept and which are covered.",
     takeaway: "Sort by start, and longer first on a tie. Then an interval is covered exactly when an earlier one already reaches its end.",

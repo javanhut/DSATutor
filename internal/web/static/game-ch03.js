@@ -9,6 +9,11 @@
   // ---- 1. Opposite ends on a sorted list ----------------------------------
   const squeeze = {
     id: "squeeze",
+    intro: {
+      problem: "The numbers are sorted, smallest to largest. Somewhere in them are two that add up to the target.",
+      job: "Compare the two ends with the target. Click an end to throw it out for good, or claim the pair when the sum matches.",
+      why: "Trying every pair of 100,000 numbers takes 5 billion checks. This way takes under 100,000.",
+    },
     title: "Squeeze",
     goal: "Find the pair by throwing away numbers that can't be in it.",
     takeaway: "Sorted order turns one sum into proof: too big kills the right end, too small kills the left.",
@@ -74,6 +79,11 @@ while left < right:
   // ---- 2. Read and write pointers -----------------------------------------
   const compactor = {
     id: "compactor",
+    intro: {
+      problem: "A list has junk mixed in. You must pack the good numbers at the front, inside the same list, with no spare list to copy into.",
+      job: "You read one number at a time. Click the slot a good number should go in, or bin it if it's junk.",
+      why: "Deleting from the middle shifts everything after it, every time. Packing touches each number once.",
+    },
     title: "Compactor",
     goal: "Pack the keepers to the front without a second list.",
     takeaway: "`write` marks the next free slot. It never passes `read`, so nothing unread is ever lost.",
@@ -151,6 +161,11 @@ for read in range(len(nums)):
   }
   const trio = {
     id: "trio",
+    intro: {
+      problem: "The list is sorted and has negatives. A trio is three of its numbers that add to 0. One number stays fixed while you hunt for the other two.",
+      job: "Move `left` and `right` between the fixed number and the end. Bank each different trio once.",
+      why: "Testing every trio of 1,000 numbers takes 166 million checks. This takes about half a million.",
+    },
     title: "Zero trio",
     goal: "Find every trio that sums to 0, with no repeats.",
     takeaway: "Fix one number and the rest is a pair search. Sorting puts twins side by side, so repeats are easy to skip.",
@@ -225,6 +240,11 @@ for read in range(len(nums)):
   const area = (h, l, r) => (r - l) * Math.min(h[l], h[r]);
   const walls = {
     id: "walls",
+    intro: {
+      problem: "Each bar is a wall. Pick two and water fills the space between them, only as high as the shorter wall. Area is distance times that height.",
+      job: "You start with the outermost walls. Each turn, click the one to give up, until the walls meet.",
+      why: "You find the biggest tank in one pass instead of measuring every pair of walls.",
+    },
     title: "Flood walls",
     goal: "Trap the most water between two walls.",
     takeaway: "The shorter wall has already done its best. Every narrower tank that keeps it holds less, so drop it.",
@@ -288,6 +308,11 @@ for read in range(len(nums)):
   const BINS = [["ends", "Two ends, moving in"], ["same", "Read + write"], ["map", "Hash map instead"]];
   const dispatch = {
     id: "dispatch",
+    intro: {
+      problem: "Each card is a small job. Each box is a way of doing it: two ends moving in, a read and a write position, or a hash map (a lookup table).",
+      job: "Put every card in the box that does the job with the least work and memory.",
+      why: "Real problems never say which tool to use. Spotting the clue is half the solution.",
+    },
     title: "Dispatch",
     goal: "Send each job to the tool that fits.",
     takeaway: "Sorted, or limited by one side: two ends. Rewriting in place: read and write. Need positions in unsorted data: a map.",

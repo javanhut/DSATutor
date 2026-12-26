@@ -21,13 +21,14 @@ the tutor and narration also use).
    numbers on the board: "Give up the tall one and the 2 still caps the
    water." Never just "wrong, try again". It must be a real misconception,
    usually one of the chapter's `CommonMistakes`.
-3. **Discovery before naming.** The prompt says what to achieve. The takeaway,
-   shown after winning, names the idea.
+3. **Purpose first, trick later.** The intro makes the problem, the job and the
+   reason clear before the first move. It never gives away the trick, which the
+   learner finds by playing; the takeaway names it.
 4. **Rounds grow**: the first is tiny, the last needs the insight. Rounds are
    random, so replaying is real practice. Reject openings that are trivial or
    that a wrong strategy also wins.
 5. **No walls of text.** One short sentence at a time. The test enforces: goal
-   16 words, prompt 30, feedback 30, takeaway 32, words on the board 75
+   16 words, each intro part 32, prompt 30, feedback 30, takeaway 32, words on the board 75
    (code and drawings are free). Aim for half of that.
 6. **Variety.** A chapter's levels use at least three different kinds of play:
    steer an algorithm; build or repair a structure; sort jobs by tool (drag);
@@ -38,6 +39,32 @@ the tutor and narration also use).
 8. **Nothing gives the answer away**: no pre-highlighting of the right move, no
    prompt that states the rule being taught. Hints are for that.
 
+## The intro
+
+Every level needs `intro: {problem, job, why}`, shown above the board before the
+first round and reopened with "What is this level?". One or two short sentences
+each, for someone who has never seen the topic:
+
+- `problem`: a plain, concrete situation. Define every term it uses, and say what
+  the things on the board are.
+- `job`: what to click and what counts as winning.
+- `why`: what this saves or makes possible.
+
+This came from a learner who met the smallest-gap level cold and couldn't tell
+what it was about. "Gap" wasn't defined, nothing said a grid box was a pair of
+numbers, and "click only the pairs that could hold the smallest gap" read as
+"click the smallest number". An intro that works:
+
+> **The problem**: You want the two numbers closest together. Their gap is the
+> difference between them. Each box is one pair, showing its gap.
+> **Your job**: Click every pair a program would still have to check. Leave the
+> ones you can prove will never win.
+> **Why it matters**: 1,000 numbers make 499,500 pairs. Skipping hopeless ones is
+> what makes a program fast.
+
+Prompts and board labels must also make sense to someone who has read only the
+intro. If the board needs explaining at length, change the board.
+
 ## The level contract
 
 ```js
@@ -45,6 +72,7 @@ const { int, pick, shuffle, distinct, cells, picks, chips } = LessonGames.kit;
 
 {
   id: "squeeze",            // unique in the chapter; stars are saved under it, so never rename
+  intro: { problem, job, why },
   title, goal, takeaway,    // short strings; `code` and **bold** work
   code: "...",              // optional Python (up to 10 lines) shown after winning
   rounds: 3,                // default 3

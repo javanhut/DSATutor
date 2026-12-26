@@ -54,7 +54,7 @@
       src: "for i in range(len(nums)):\n    for j in range(i + 1, len(nums)):\n        pairs += 1",
       steps: (n) => (n * (n - 1)) / 2,
       why: (n) => `Pass i starts after i, so the inner loops shrink: ${n - 1}, ${n - 2}, ... down to 1.`,
-      grew: "Just over four times the steps: pairs grow like n squared.",
+      grew: "About four times the steps: pairs grow like n squared.",
     },
   };
   const LOOP_POOLS = [
@@ -64,6 +64,11 @@
   ];
   const doubleIt = {
     id: "double",
+    intro: {
+      problem: "Code takes some steps for a list of n items. Double the list and the steps may double, quadruple or barely change. The way they grow is called Big O.",
+      job: "Read the code, type how many steps it takes at double the size, then watch it run.",
+      why: "How steps grow decides whether a program still works on a million items.",
+    },
     title: "Double it",
     goal: "Predict the work when the input doubles, then watch it run.",
     takeaway: "Big O is how the work grows when n does: ×2 for a pass, ×4 for nested loops, +1 for halving, ×1 for a constant.",
@@ -119,6 +124,8 @@
       cases: [
         (n) => [["total = 0", 1], ["for x in nums:", n], ["    total += x", n], ["for i in range(n):", n], ["    for j in range(n):", n * n], ["        pairs += 1", n * n]],
         (n) => [["best = 0", 1], ["for i in range(n):", n], ["    for j in range(n):", n * n], ["        best += 1", n * n], ["for k in range(n):", n], ["    best -= 1", n]],
+        // The deepest line is not the busiest here.
+        (n) => [["for i in range(n):", n], ["    for j in range(n):", n * n], ["        total += 1", n * n], ["for a in range(3):", 3], ["    for b in range(3):", 9], ["        for c in range(3):", 27], ["            fixed += 1", 27]],
       ],
     },
     {
@@ -139,6 +146,11 @@
   const linesOf = (s) => POOLS[s.round].cases[s.which](s.n);
   const dominant = {
     id: "dominant",
+    intro: {
+      problem: "A line inside a loop runs once per trip. A loop inside a loop multiplies the trips. Here `n` is the size of the list.",
+      job: "Click the line that runs the most times.",
+      why: "The busiest line sets the speed of the whole program. The rest hardly matter.",
+    },
     title: "Hot line",
     goal: "Find the line that decides how slow the code is.",
     takeaway: "Add what runs in sequence, multiply what nests, then keep only the biggest term. A loop over a fixed 26 is not n.",
@@ -192,6 +204,11 @@ for i in range(n):       # n ...
   const JOBS = SHAPES.flatMap(([name, f, ns]) => ns.map((n) => ({ name, n, steps: f(n) }))).filter((j) => j.steps < BUDGET / 3 || j.steps > BUDGET * 3);
   const limit = {
     id: "limit",
+    intro: {
+      problem: "A program that takes more than about 100,000,000 simple steps is too slow. Each card is a plan with its input size, n.",
+      job: "Estimate each plan's steps, then drag it to Finishes in time or Too slow.",
+      why: "Checking the size before you write code saves you from plans that can never finish.",
+    },
     title: "Time limit",
     goal: "Send each plan to the right side of the time limit.",
     takeaway: "Python does about 10^8 simple steps in the time limit. Read n, work out the steps, and rule plans out before coding.",
@@ -299,6 +316,11 @@ for i in range(n):       # n ...
   const grower = (s) => memLines(s).map((l, i) => (l[1] ? i + 1 : 0)).filter(Boolean);
   const space = {
     id: "space",
+    intro: {
+      problem: "Code also uses memory. Some lines need the same memory however long the list is. Others need more as it grows.",
+      job: "Click every line that needs more memory when the list gets longer.",
+      why: "Many problems limit memory. Spotting the greedy lines lets you avoid them.",
+    },
     title: "Memory audit",
     goal: "Find the lines whose memory grows with the list.",
     takeaway: "Count what the code builds: a few variables are O(1); a copy, a set that fills up, or n pending calls is O(n).",
@@ -339,6 +361,11 @@ for i in range(n):       # n ...
   const gap = (nums, i, j) => Math.abs(nums[i] - nums[j]);
   const neighbours = {
     id: "neighbours",
+    intro: {
+      problem: "You want the two numbers closest together. Their gap is their difference. Each box is one pair and shows its gap.",
+      job: "Click every pair a program must still check. Skip pairs that can never win. Sort an unsorted list first.",
+      why: "1,000 numbers make 499,500 pairs. Skipping hopeless pairs is what makes a program fast.",
+    },
     title: "Wasted work",
     goal: "Find the pair of numbers closest together, without checking every pair.",
     takeaway: "Sorted, the closest partner is always a neighbour. That's n - 1 checks instead of n(n-1)/2.",
@@ -400,6 +427,11 @@ best = min(nums[i + 1] - nums[i]
   // ---- 6. Selection sort by hand ------------------------------------------
   const selection = {
     id: "selection",
+    intro: {
+      problem: "Selection sort puts a list in order. Each pass finds the smallest value in the unsorted part and moves it to the front.",
+      job: "Click the smallest unsorted value on every pass. At the end, count the comparisons.",
+      why: "Counting the steps of a simple sort shows where n squared comes from.",
+    },
     title: "Selection sort",
     goal: "Sort by picking the smallest of the rest, pass after pass.",
     takeaway: "Each pass scans less, n-1 then n-2 down to 1, so about n²/2 comparisons. The sorted part never moves again.",
@@ -468,8 +500,130 @@ best = min(nums[i + 1] - nums[i]
     hint: (s) => (s.passed ? "Each scan compares against every value after it." : "Only look at the part after the sorted prefix."),
     done: (s) => s.solved,
   };
+
+  // ---- 7. Name the growth ----------------------------------------------------
+  const CLASSES = [["one", "O(1)"], ["log", "O(log n)"], ["lin", "O(n)"], ["nlog", "O(n log n)"], ["sq", "O(n²)"]];
+  // [text, class, the part that decides it]
+  const EXPRS = [
+    ["100", "one", "a fixed number"],
+    ["26 + 4", "one", "a fixed number"],
+    ["halve n until 1", "log", "log n"],
+    ["log n + 20", "log", "log n"],
+    ["3n + 100 log n + 7", "lin", "3n"],
+    ["n / 2", "lin", "n / 2"],
+    ["26n", "lin", "26n"],
+    ["n + n", "lin", "2n"],
+    ["n log n + n", "nlog", "n log n"],
+    ["10 n log n", "nlog", "10 n log n"],
+    ["n² + 5n", "sq", "n²"],
+    ["n(n - 1) / 2", "sq", "n² / 2"],
+    ["3n² + 1000n", "sq", "3n²"],
+  ];
+  const growth = {
+    id: "growth",
+    intro: {
+      problem: "Big O keeps only the part of a step count that grows fastest, and drops constant factors. Each card is an exact count of steps.",
+      job: "Drag each card to the class it belongs to.",
+      why: "Programs are compared by their class, not by exact counts that change with the machine.",
+    },
+    title: "Name the growth",
+    goal: "Sort each step count into its Big O class.",
+    takeaway: "Keep the fastest-growing part and drop constants and smaller parts. 3n + 100 log n + 7 is just O(n).",
+    rounds: 3,
+    setup(rng, round) {
+      const per = [["one", "lin", "sq"], ["one", "log", "lin", "nlog", "sq"], ["lin", "lin", "nlog", "nlog", "sq", "sq", "log"]][round];
+      const used = new Set();
+      const jobs = per.map((kind) => {
+        const opts = EXPRS.map((e, i) => i).filter((i) => EXPRS[i][1] === kind && !used.has(i));
+        const i = pick(rng, opts);
+        used.add(i);
+        return i;
+      });
+      return { todo: shuffle(rng, jobs), placed: [] };
+    },
+    prompt: () => "Which class is each count? Drag it over.",
+    view(s) {
+      const card = (i, cls) => box(EXPRS[i][0], { drag: cls ? "" : `e:${i}`, key: `e${i}`, cls: `wide ${cls}` });
+      return (
+        `<div class="g-row">${s.todo.map((i) => card(i, "")).join("")}</div>` +
+        `<div class="g-bins">${CLASSES.map(([k, label]) => bin(label, s.placed.filter((i) => EXPRS[i][1] === k).map((i) => card(i, "is-good")).join(""), { drop: k })).join("")}</div>`
+      );
+    },
+    play(s, move) {
+      const [from, k] = move.split(">");
+      const i = Number(from.split(":")[1]);
+      const [text, want, part] = EXPRS[i];
+      if (want !== k) {
+        const order = CLASSES.map((c) => c[0]);
+        const label = CLASSES.find((c) => c[0] === k)[1];
+        return {
+          ok: false,
+          say: order.indexOf(k) < order.indexOf(want) ? `The biggest part, ${part}, grows faster than ${label}.` : `Nothing in ${text} grows that fast. Its biggest part is ${part}.`,
+        };
+      }
+      s.todo = s.todo.filter((x) => x !== i);
+      s.placed.push(i);
+      return { ok: true, say: `${text} is ${CLASSES.find((c) => c[0] === k)[1]}: ${part} decides.` };
+    },
+    best: (s) => `e:${s.todo[0]}>${EXPRS[s.todo[0]][1]}`,
+    hint: () => "Find the part that grows fastest. Ignore its constant.",
+    done: (s) => !s.todo.length,
+  };
+
+  // ---- 8. What to do next -----------------------------------------------------
+  const HABITS = [
+    ["I do not get what the task wants", "example", "A small example shows what is really asked."],
+    ["The sample output makes no sense", "example", "Work one by hand before any code."],
+    ["No idea how to start", "brute", "The slowest correct version is a start and a checker."],
+    ["I need a baseline to test against", "brute", "A slow, obvious answer checks the fast one."],
+    ["It works but takes 10^10 steps", "waste", "Find what it repeats, then remove that."],
+    ["It re-adds the same numbers every time", "waste", "Repeated work is what a better idea removes."],
+    ["It passes the samples. Could the list be empty?", "edge", "Empty, single, equal and extreme inputs break code."],
+    ["It fails when all numbers are equal", "edge", "That is an edge case. Add it to your tests."],
+    ["Stuck for five minutes on a practice problem", "hint", "One hint, then think. Struggling a little makes it stick."],
+    ["I solved this last week and may have forgotten", "review", "Coming back after a gap strengthens memory."],
+  ];
+  const STEPS = [["example", "Try an example"], ["brute", "Brute force"], ["waste", "Cut the waste"], ["edge", "Test the edges"], ["hint", "Take one hint"], ["review", "Review later"]];
+  const habits = {
+    id: "habits",
+    intro: {
+      problem: "Good problem solvers follow a loop: try an example, write brute force, cut its waste, then test the edges. When stuck, they take one hint or return later.",
+      job: "Drag each situation to the step that helps most.",
+      why: "A fixed routine beats staring at a blank screen. It is how this app teaches you too.",
+    },
+    title: "What next?",
+    goal: "Match each situation to the best next step.",
+    takeaway: "Example, then brute force, then cut the waste, then edges. Stuck: one hint. Fading: review.",
+    rounds: 2,
+    setup(rng, round) {
+      const jobs = STEPS.flatMap(([k]) => {
+        const all = HABITS.map((_, i) => i).filter((i) => HABITS[i][1] === k);
+        return [all[round % all.length]];
+      });
+      return { todo: shuffle(rng, jobs), placed: [] };
+    },
+    prompt: () => "Drag each situation to the step that fits.",
+    view(s) {
+      return (
+        `<div class="g-row">${s.todo.map((i) => box(HABITS[i][0], { drag: `h:${i}`, key: `h${i}`, cls: "wide" })).join("")}</div>` +
+        `<div class="g-bins">${STEPS.map(([k, label]) => bin(label, s.placed.filter((i) => HABITS[i][1] === k).map((i) => box(HABITS[i][0], { key: `h${i}`, cls: "wide is-good" })).join(""), { drop: k })).join("")}</div>`
+      );
+    },
+    play(s, move) {
+      const [from, k] = move.split(">");
+      const i = Number(from.split(":")[1]);
+      if (HABITS[i][1] !== k) return { ok: false, say: "That step doesn't fix this. What is the problem here?" };
+      s.todo = s.todo.filter((x) => x !== i);
+      s.placed.push(i);
+      return { ok: true, say: HABITS[i][2] };
+    },
+    best: (s) => `h:${s.todo[0]}>${HABITS[s.todo[0]][1]}`,
+    hint: () => "What is wrong or missing: understanding, a baseline, speed, safety, or memory?",
+    done: (s) => !s.todo.length,
+  };
+
   LessonGames.add(1, {
-    levels: [neighbours, doubleIt, dominant, limit, space, selection],
+    levels: [habits, neighbours, doubleIt, dominant, growth, limit, space, selection],
     forge: [
       {
         completion: 0,
@@ -513,7 +667,7 @@ best = min(nums[i + 1] - nums[i]
       {
         check: 3,
         q: "n is up to 100,000. Which plan is fast enough?",
-        picks: ["Try every subset, O(2^n)", "Check every pair, O(n²)", "Sort, then one pass, O(n log n)", "Any of them"],
+        picks: ["Try every subset: 2^n steps", "Check every pair: n² steps", "Sort, then scan: n log n steps", "Any of them will do"],
         answer: 2,
         why: "About 1.7 million steps. Every pair is 10^10.",
         miss: { 1: "10^10 steps takes minutes.", 0: "2^100000 never finishes." },
@@ -537,7 +691,7 @@ best = min(nums[i + 1] - nums[i]
       {
         check: 6,
         q: "Why does Mixed Practice hide the category?",
-        picks: ["To make it harder for its own sake", "So you must recognise the pattern yourself", "To shorten the page", "So scores are fair"],
+        picks: ["To make it harder for its own sake", "So you learn to spot the pattern", "To shorten the page", "So scores are fair"],
         answer: 1,
         why: "Nobody labels a real problem. Spotting the pattern is the skill.",
       },
