@@ -704,7 +704,7 @@ nums[i], nums[hi] = nums[hi], nums[i]`,
       {
         completion: 1,
         brief: "Sort nums[lo..hi] in place around the last item. The pivot is already home after the loop.",
-        decoys: ["lo == hi", "nums[i] < pivot", "j", "len(nums) - 1"],
+        decoys: ["lo == hi", "nums[i] < pivot", "hi", "len(nums) - 1"],
         takeaway: "Partition, then recurse on both sides of the pivot, never including it.",
       },
     ],

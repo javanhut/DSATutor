@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"os/exec"
 	"testing"
 
@@ -16,6 +17,10 @@ func TestLessonGames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The script is read by node, not Go, so touch what decides the result here
+	// or go test would reuse a cached pass.
+	os.Getenv("GAME_CHAPTERS")
+	os.Stat("testdata/games.cjs")
 	cmd := exec.Command(nodePath(t), "testdata/games.cjs")
 	cmd.Stdin = bytes.NewReader(chapters)
 	out, err := cmd.CombinedOutput()

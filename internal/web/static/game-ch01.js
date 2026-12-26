@@ -358,69 +358,100 @@ for i in range(n):       # n ...
   };
 
   // ---- 5. Brute force, then find the wasted work ------------------------------
-  const gap = (nums, i, j) => Math.abs(nums[i] - nums[j]);
+  const jumpKey = (i, j) => `${i},${j}`;
+  // The sorted numbers on a line, to scale, with an arc over each measured pair.
+  function numberLine(s) {
+    const x = (i) => 24 + (s.nums[i] / 40) * 352;
+    const arc = (i, j, colour, dash) => {
+      const rise = 22 + (x(j) - x(i)) * 0.32;
+      const mid = (x(i) + x(j)) / 2;
+      return `<path d="M${x(i)} 128 Q${mid} ${128 - rise * 2} ${x(j)} 128" fill="none" stroke="${colour}" stroke-width="2.5"${dash ? ' stroke-dasharray="6 5"' : ""}/><text x="${mid}" y="${118 - rise}">${s.nums[j] - s.nums[i]}</text>`;
+    };
+    const dots = s.nums
+      .map((v, i) => `<g class="g-node ${i === s.from ? "is-on" : ""}" data-move="dot:${i}" tabindex="0" role="button" aria-label="number ${v}"><circle cx="${x(i)}" cy="140" r="13"/><text x="${x(i)}" y="140">${v}</text></g>`)
+      .join("");
+    return `<svg class="g-graph" style="min-width:0" viewBox="0 0 400 170"><line x1="10" y1="140" x2="390" y2="140" stroke="var(--border-light)" stroke-width="2"/>${s.hit.map((h) => arc(...h.split(",").map(Number), "var(--accent-2)")).join("")}${s.bad ? arc(...s.bad, "var(--error)", true) : ""}${dots}</svg>`;
+  }
+
   const neighbours = {
     id: "neighbours",
     intro: {
-      problem: "You want the two numbers closest together. Their gap is their difference. Each box is one pair and shows its gap.",
-      job: "Click every pair a program must still check. Skip pairs that can never win. Sort an unsorted list first.",
-      why: "1,000 numbers make 499,500 pairs. Skipping hopeless pairs is what makes a program fast.",
+      problem: "Which two numbers are closest together? The gap between two numbers is how far apart they are: 3 and 9 have a gap of 6.",
+      job: "Click two numbers to measure their gap. You get only a few checks, so spend them where the smallest gap could be.",
+      why: "1,000 numbers make 499,500 pairs. A program that knows which pairs can't win needs only 999 checks.",
     },
-    title: "Wasted work",
-    goal: "Find the pair of numbers closest together, without checking every pair.",
-    takeaway: "Sorted, the closest partner is always a neighbour. That's n - 1 checks instead of n(n-1)/2.",
+    title: "Closest pair",
+    goal: "Find the smallest gap without measuring every pair.",
+    takeaway: "In sorted order, the closest two are always side by side. That's n - 1 checks instead of n(n-1)/2.",
     code: `nums.sort()
 best = min(nums[i + 1] - nums[i]
            for i in range(len(nums) - 1))`,
     rounds: 3,
     setup(rng, round) {
       const n = [4, 5, 6][round];
-      const sortedNums = distinct(rng, n, 1, 40).sort((a, b) => a - b);
-      let nums = sortedNums;
-      if (round === 2) {
-        do nums = shuffle(rng, sortedNums);
-        while (nums.every((v, i) => v === sortedNums[i]));
+      let nums;
+      // Dots closer than 3 would overlap on the line.
+      do nums = distinct(rng, n, 1, 40).sort((a, b) => a - b);
+      while (nums.some((v, i) => i && v - nums[i - 1] < 3));
+      const ordered = round < 2;
+      if (!ordered) {
+        const inOrder = nums;
+        do nums = shuffle(rng, inOrder);
+        while (nums.every((v, i) => v === inOrder[i]));
       }
-      return { nums, ordered: round < 2, hit: [] };
+      return { nums, ordered, hit: [], from: null, bad: null };
     },
-    prompt: (s) => (s.ordered ? "Click only the pairs that could hold the smallest gap." : "Find the two closest numbers. Where do you start?"),
+    prompt(s) {
+      if (!s.ordered) return "The numbers arrive jumbled. What do you do before measuring?";
+      const left = s.nums.length - 1 - s.hit.length;
+      if (!left) return "No pair you skipped can beat your best.";
+      if (s.from !== null) return `Measure from **${s.nums[s.from]}** to which number?`;
+      return `**${left}** ${left === 1 ? "check" : "checks"} left. Click two numbers to measure their gap.`;
+    },
     view(s) {
-      if (!s.ordered) return cells(s.nums) + picks([{ label: "Sort the list", move: "sort" }, { label: "Compare neighbours as they are", move: "asis" }]);
+      if (!s.ordered) return cells(s.nums) + picks([{ label: "Measure side-by-side numbers now", move: "asis" }, { label: "Sort them first", move: "sort" }]);
       const n = s.nums.length;
-      const rows = s.nums.map((_, i) => s.nums.map((_, j) => (j > i ? gap(s.nums, i, j) : "")));
-      const key = (i, j) => `${i},${j}`;
-      const small = s.hit.length ? Math.min(...s.hit.map((h) => gap(s.nums, ...h.split(",").map(Number)))) : "–";
-      return (
-        grid(rows, {
-          rowHead: s.nums,
-          colHead: s.nums,
-          corner: "",
-          move: (i, j) => j > i && !s.hit.includes(key(i, j)) && `pair:${i},${j}`,
-          cls: (i, j) => (j <= i ? "is-dim" : s.hit.includes(key(i, j)) ? "is-good" : ""),
-          title: (i, j) => j > i && `${s.nums[i]} and ${s.nums[j]}`,
-        }) + chips({ "Smallest gap found": small, "Pairs checked": `${s.hit.length} of ${(n * (n - 1)) / 2}` })
-      );
+      const gaps = s.hit.map((h) => h.split(",").map(Number)).map(([i, j]) => s.nums[j] - s.nums[i]);
+      return numberLine(s) + chips({ "Smallest gap so far": gaps.length ? Math.min(...gaps) : "–", "Pairs measured": `${s.hit.length} of ${(n * (n - 1)) / 2}` });
     },
     play(s, move) {
-      if (move === "asis") return { ok: false, say: `${s.nums[0]} and ${s.nums[1]} are side by side, but the closest pair could sit anywhere.` };
+      s.bad = null;
+      if (move === "asis") {
+        const order = [...s.nums].sort((a, b) => a - b);
+        const i = order.findIndex((v, k) => k && Math.abs(s.nums.indexOf(v) - s.nums.indexOf(order[k - 1])) > 1);
+        return i < 0
+          ? { ok: false, say: "It would work for this list by luck. Jumbled lists usually hide close numbers far apart." }
+          : { ok: false, say: `${order[i - 1]} and ${order[i]} are close in value but not side by side here. You'd never measure them.` };
+      }
       if (move === "sort") {
         s.nums = [...s.nums].sort((a, b) => a - b);
         s.ordered = true;
-        return { ok: true, say: "Sorted. Now only some pairs matter." };
+        return { ok: true, say: "In order, close values end up side by side." };
       }
-      if (!s.ordered) return { ok: false, say: "Unsorted, a neighbour can be far away in value. Sort first." };
-      const [i, j] = move.split(":")[1].split(",").map(Number);
-      const [a, b] = [s.nums[i], s.nums[j]];
-      if (j > i + 1) return { ok: false, say: `${s.nums[i + 1]} sits between ${a} and ${b}, so it is closer to both. That pair can never win.` };
-      s.hit.push(`${i},${j}`);
-      return { ok: true, say: `${a} and ${b}: gap ${b - a}.` };
+      const k = Number(move.split(":")[1]);
+      if (s.from === null || s.from === k) {
+        s.from = s.from === k ? null : k;
+        return { ok: true };
+      }
+      const [i, j] = [Math.min(s.from, k), Math.max(s.from, k)];
+      s.from = null;
+      const [a, b, m] = [s.nums[i], s.nums[j], s.nums[i + 1]];
+      if (j > i + 1) {
+        s.bad = [i, j];
+        return { ok: false, say: `${a} to ${b} is ${b - a}, but it passes ${m}. Stopping there is only ${m - a}, so this pair can't be the closest.` };
+      }
+      if (s.hit.includes(jumpKey(i, j))) return { ok: true, say: "You already measured that one." };
+      s.hit.push(jumpKey(i, j));
+      return { ok: true, say: `${a} to ${b}: a gap of ${b - a}. Nothing sits between them, so it had to be checked.` };
     },
     best(s) {
       if (!s.ordered) return "sort";
-      const i = s.nums.findIndex((_, k) => k < s.nums.length - 1 && !s.hit.includes(`${k},${k + 1}`));
-      return `pair:${i},${i + 1}`;
+      const todo = s.nums.map((_, i) => i).filter((i) => i < s.nums.length - 1 && !s.hit.includes(jumpKey(i, i + 1)));
+      if (s.from === null) return `dot:${todo[0]}`;
+      if (todo.includes(s.from)) return `dot:${s.from + 1}`;
+      return `dot:${todo.includes(s.from - 1) ? s.from - 1 : s.from}`;
     },
-    hint: () => "In sorted order, what sits between two far-apart numbers?",
+    hint: (s) => (s.ordered ? "If a jump passes over another number, is it ever the shortest?" : "Where do close numbers sit once a list is in order?"),
     done: (s) => s.ordered && s.hit.length === s.nums.length - 1,
   };
 
@@ -629,6 +660,7 @@ best = min(nums[i + 1] - nums[i]
         completion: 0,
         brief: "Scan only the unsorted part, then swap once per pass.",
         decoys: ["0", "nums[i]", "nums[i], nums[smallest]"],
+        also: [{ blanks: [1], tile: "smallest", say: "That runs, because `smallest` is `i` here. But it compares a value with itself first. Which start skips that?" }],
         takeaway: "Scan from i + 1, track the smallest so far, swap once.",
       },
       {

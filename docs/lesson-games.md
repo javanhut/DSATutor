@@ -55,12 +55,12 @@ what it was about. "Gap" wasn't defined, nothing said a grid box was a pair of
 numbers, and "click only the pairs that could hold the smallest gap" read as
 "click the smallest number". An intro that works:
 
-> **The problem**: You want the two numbers closest together. Their gap is the
-> difference between them. Each box is one pair, showing its gap.
-> **Your job**: Click every pair a program would still have to check. Leave the
-> ones you can prove will never win.
-> **Why it matters**: 1,000 numbers make 499,500 pairs. Skipping hopeless ones is
-> what makes a program fast.
+> **The problem**: Which two numbers are closest together? The gap between two
+> numbers is how far apart they are: 3 and 9 have a gap of 6.
+> **Your job**: Click two numbers to measure their gap. You get only a few
+> checks, so spend them where the smallest gap could be.
+> **Why it matters**: 1,000 numbers make 499,500 pairs. A program that knows which
+> pairs can't win needs only 999 checks.
 
 Prompts and board labels must also make sense to someone who has read only the
 intro. If the board needs explaining at length, change the board.
@@ -133,8 +133,10 @@ LessonGames.add(3, {
 the chapter's completions and checks done. Rewrite each check question short,
 testing the same idea; a free-recall question becomes picks whose wrong answers
 are real misconceptions. A decoy must be wrong in **every** blank it could go
-in, and must not be merely another way to write the answer. Don't let the right
-pick be the longest one every time.
+in, and must not be merely another way to write the answer. If an odd tile still makes a
+working program, add `also: [{blanks: [1], tile, say}]` (blanks count from 1) to
+explain it instead of calling it broken. Don't let the right pick be the longest
+one every time.
 
 ## Checking
 

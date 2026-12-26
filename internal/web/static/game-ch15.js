@@ -490,6 +490,11 @@ for x in range(1, n + 1):
         completion: 0,
         brief: "Cheapest way up the stairs. Starting is free.",
         decoys: ["cost[0]", "min(pay[i - 1], pay[i - 2]) + cost[i]", "pay[n - 1]"],
+        also: [
+          { blanks: [1, 2], tile: "pay[n]", say: "That is 0 only because nothing is filled in yet. Say the free start plainly." },
+          { blanks: [1, 2], tile: "pay[n - 1]", say: "That is 0 only because nothing is filled in yet. Say the free start plainly." },
+          { blanks: [4], tile: "min(pay[i - 1] + cost[i - 1], pay[i - 2] + cost[i - 2])", say: "That works by luck: `i` still holds `n` after the loop. Read the answer from the table instead." },
+        ],
         takeaway: "Same shape as counting, but each move costs what you pay to leave the step, and you keep the cheaper.",
       },
       {

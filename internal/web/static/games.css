@@ -92,7 +92,8 @@
 .lesson-game :is(.g-box, .g-pick, .g-bar).is-bad { border-color: var(--error); background: rgba(var(--error-rgb), 0.12); }
 .lesson-game :is(.g-box, .g-pick, .g-bar).is-mark { border-color: var(--accent-3); background: rgba(var(--accent-3-rgb), 0.16); }
 .lesson-game :is(.g-box, .g-pick, .g-bar).is-dim { opacity: 0.38; }
-.lesson-game .is-new { animation: g-pop 300ms ease-out; }
+/* SVG pieces otherwise scale from the corner of the drawing. */
+.lesson-game .is-new { transform-box: fill-box; transform-origin: center; animation: g-pop 300ms ease-out; }
 .lesson-game button:is(.g-box, .g-pick, .g-bar, .g-tile):hover:not(:disabled) { border-color: var(--accent); }
 .lesson-game .is-held { outline: 3px solid var(--accent); outline-offset: 2px; }
 .lesson-game .is-hint { outline: 3px solid var(--warning); outline-offset: 2px; animation: g-pulse 900ms ease-in-out 3; }

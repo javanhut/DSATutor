@@ -254,6 +254,9 @@ const LessonGames = (() => {
           s.slot = Number(k);
           return { ok: true };
         }
+        // Never call a tile broken when the program would in fact run.
+        const also = (item.also || []).find((a) => a.blanks.includes(s.slot + 1) && a.tile === s.tiles[k]);
+        if (also) return { ok: true, say: also.say };
         if (flat(s.tiles[k]) !== flat(source.blanks[s.slot]))
           return { ok: false, say: `\`${s.tiles[k]}\` breaks blank ${s.slot + 1}. Trace one small input through it.` };
         s.filled[s.slot] = source.blanks[s.slot];
