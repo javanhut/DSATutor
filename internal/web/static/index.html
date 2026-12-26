@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="/static/behavioral.css">
   <link rel="stylesheet" href="/static/trace-drills.css">
   <link rel="stylesheet" href="/static/breakit.css">
+  <link rel="stylesheet" href="/static/reason.css">
   <!-- CodeMirror 5 - stable, no ES module conflicts -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css" integrity="sha384-phfEUVAmRZV1Pzn/Xgxc3NH6zPMDuer0wHU9jRQKhNBBLyV4MP1gaBY1sxfxxPRT" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/hint/show-hint.css" integrity="sha384-kRjsHewXHC/tDWR5ARIYrr4L9IxbrrwQK6SDeJhyeC1zxtq7P9RYvyBp/H8lah6U" crossorigin="anonymous">
@@ -52,6 +53,10 @@
         <button id="practice-toggle" class="sidebar-btn" title="Practice problems">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>
           <span class="btn-text">Practice</span>
+        </button>
+        <button id="reason-toggle" class="sidebar-btn" title="Practise choosing an approach for a problem you don't recognise">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 12h4l6-6"/><path d="m11 12 6 6"/></svg>
+          <span class="btn-text">Reason it out</span>
         </button>
         <button id="sandbox-toggle" class="sidebar-btn" title="Run your own code">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg>
@@ -152,6 +157,7 @@
       </div>
 
       <!-- Sandbox Mode -->
+      <div id="reason-mode" class="hidden"></div>
       <div id="teachme-mode" class="hidden"></div>
       <div id="behavioral-mode" class="hidden"></div>
 
@@ -730,6 +736,7 @@
   <script src="/static/interview.js"></script>
   <script src="/static/teachme.js"></script>
   <script src="/static/behavioral.js"></script>
+  <script src="/static/reason.js"></script>
   <script src="/static/shell.js"></script>
 </body>
 </html>

@@ -24,6 +24,9 @@ The course is built on well-replicated learning research; see
   they felt.
 - **Interleaved practice**: Mixed Practice draws from every topic you've
   started and asks you to name the pattern before coding.
+- **Choosing an approach**: [Reason it out](docs/practice.md#reason-it-out)
+  retells 12 problems as new stories. You derive the approach from what the
+  slow way keeps asking, then predict what one changed fact does to it.
 - **Specific feedback**: every test case says what it checks; failures show
   expected vs actual, and the visualizer replays your run line by line.
 

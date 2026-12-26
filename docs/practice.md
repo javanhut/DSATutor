@@ -37,6 +37,34 @@ in [pedagogy.md](pedagogy.md).
   started and hides the category. The learner names the pattern before
   coding.
 
+## Reason it out
+
+The ladders teach techniques. **Reason it out** (its own sidebar page)
+trains choosing one for a problem the learner doesn't recognise. Its 12 cases
+(`internal/practice/reasoning.go`) are ladder problems retold as new stories,
+with no title, topic or difficulty shown until the case is finished.
+
+1. **Slow way**: write an obviously correct method and its cost.
+2. **Question**: write what that method keeps having to find out.
+3. **Choose**: pick the tool that answers the question cheaply and say why the
+   others don't. Each option is marked best, works with wasted effort, or
+   doesn't fit, with a reason.
+4. **Twist**: one fact changes; predict whether the approach survives.
+5. **Clue**: write what in the problem pointed to the approach.
+
+Every step needs an attempt before its answer is shown. **I'm stuck** first
+gives a question that works on any problem. Finished cases return on the
+review schedule, where the learner rebuilds the whole chain from a blank page.
+"Where you get stuck" counts which of the first four steps were right first
+time; the first two are the learner's own judgement.
+
+Records are kept in the practice progress under `reason:<problem id>`, so
+Export, Import and Reset include them. `contentcheck.TestReasoningCases`
+rejects a case that names the problem or a tool before the choice, and keeps
+between a third and two thirds of the twists surviving so that "it breaks"
+isn't a safe guess. Check examples and counterexamples against a brute force
+before adding a case.
+
 ## Foundations
 
 Before a ladder applies a structure, its **Foundations** block (at the top of

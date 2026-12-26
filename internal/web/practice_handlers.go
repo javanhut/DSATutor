@@ -34,6 +34,20 @@ func (ps *PracticeServer) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/practice/solution-viz/", ps.handleVisualizeSolution)
 	mux.HandleFunc("/api/practice/breakit", ps.handleBreakIt)
 	mux.HandleFunc("/api/practice/review", ps.handleReview)
+	mux.HandleFunc("/api/practice/reasoning", ps.handleReasoning)
+}
+
+// handleReasoning returns the "Reason it out" cases and the tools they choose from.
+func (ps *PracticeServer) handleReasoning(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"cases": practice.ReasoningCases,
+		"tools": practice.ReasoningTools,
+	})
 }
 
 // handleListProblems returns all problems or filtered results.

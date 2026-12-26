@@ -102,7 +102,7 @@
   toggle.addEventListener('click', () => (view.active ? leave(true) : show()));
   // Any other way of changing the page takes over.
   document.addEventListener('click', (e) => {
-    if (!view.active || !e.target.closest('#chapters .chapter-item, #practice-toggle, #sandbox-toggle, #teachme-toggle, .wordmark')) return;
+    if (!view.active || !e.target.closest('#chapters .chapter-item, #practice-toggle, #reason-toggle, #sandbox-toggle, #teachme-toggle, .wordmark')) return;
     if (view.interview && !view.ending) {
       if (!confirm('Abandon the interview? It will not be scored.')) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       abandon();
