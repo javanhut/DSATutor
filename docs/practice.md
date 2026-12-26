@@ -39,31 +39,39 @@ in [pedagogy.md](pedagogy.md).
 
 ## Reason it out
 
-The ladders teach techniques. **Reason it out** (its own sidebar page)
-trains choosing one for a problem the learner doesn't recognise. Its 12 cases
-(`internal/practice/reasoning.go`) are ladder problems retold as new stories,
-with no title, topic or difficulty shown until the case is finished.
+The ladders teach techniques. **Reason it out** (its own sidebar page) trains
+choosing one for a problem the learner doesn't recognise. Its 12 cases are
+ladder problems retold as new stories, with no title, topic or difficulty shown
+until the case is finished. Each is a puzzle of six short moves:
 
-1. **Slow way**: write an obviously correct method and its cost.
-2. **Question**: write what that method keeps having to find out.
-3. **Choose**: pick the tool that answers the question cheaply and say why the
-   others don't. Each option is marked best, works with wasted effort, or
-   doesn't fit, with a reason.
-4. **Twist**: one fact changes; predict whether the approach survives.
-5. **Clue**: write what in the problem pointed to the approach.
+1. **Solve** a small random board by hand, then watch the slow way do it with a
+   counter.
+2. **Spot** the question the slow way keeps asking.
+3. **Pick** the tool that answers it cheaply.
+4. **Run** that tool, one decision at a time.
+5. **Twist**: one fact changes; pick whether the approach survives, and why.
+6. **Clue**: tap the words in the story that pointed to the tool.
 
-Every step needs an attempt before its answer is shown. **I'm stuck** first
-gives a question that works on any problem. Finished cases return on the
-review schedule, where the learner rebuilds the whole chain from a blank page.
-"Where you get stuck" counts which of the first four steps were right first
-time; the first two are the learner's own judgement.
+Every tap is checked, and a wrong one says what is wrong with that thought.
+Nothing has to be typed except the number in step 1. "What is this step
+asking?" always works. The box below it takes questions and ideas in the
+learner's own words and needs Ollama; the page sends the model the correct
+answer with the reasons, but a small model can still slip, so the box says so
+and never affects the score.
 
-Records are kept in the practice progress under `reason:<problem id>`, so
-Export, Import and Reset include them. `contentcheck.TestReasoningCases`
-rejects a case that names the problem or a tool before the choice, and keeps
-between a third and two thirds of the twists surviving so that "it breaks"
-isn't a safe guess. Check examples and counterexamples against a brute force
-before adding a case.
+- Cases: `internal/practice/reasoning.go`. `contentcheck.TestReasoningCases`
+  rejects a case that names the problem or a tool too early, has a wrong option
+  without a short reason, or has a clue that isn't in its story. It also keeps
+  between a third and two thirds of the twists surviving, so "it breaks" isn't
+  a safe guess.
+- Boards: `static/reason-games.js`. `web.TestReasoningGames` plays each one 300
+  times and checks that the fast way agrees with the brute force.
+
+A finished case returns on the review schedule with a new board; misses bring
+it back sooner. "Right first time" on the page counts each move across finished
+cases. Records are kept in the practice progress under `reason:<problem id>`,
+so Export, Import and Reset include them. Check examples and counterexamples
+against a brute force before adding a case.
 
 ## Foundations
 

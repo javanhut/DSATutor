@@ -51,6 +51,35 @@ func TestReasoningCases(t *testing.T) {
 		before := strings.ToLower(c.Story + " " + strings.Join(c.Limits, " ") + " " + c.Example + " " + c.SlowWay + " " + c.Question)
 		leaks := []string{strings.ToLower(title), "hash", "sliding window", "two pointers", "stack", "heap", "binary search", "prefix",
 			"breadth-first", "depth-first", "dijkstra", "union-find", "dynamic programming", "greedy", "backtracking"}
+		// Every tap is checked, so each set needs a right pick, wrong ones to
+		// learn from, and a short reason for all of them.
+		story := c.Story + " " + strings.Join(c.Limits, " ")
+		for name, picks := range map[string][]practice.ReasoningPick{"asks": c.Asks, "twist picks": c.Twist.Picks, "clues": c.Clues} {
+			right := 0
+			for _, p := range picks {
+				if p.Right {
+					right++
+				}
+				if n := len(strings.Fields(p.Why)); n < 4 || n > 26 {
+					t.Errorf("%s: %s: reason for %q has %d words", c.ProblemID, name, p.Text, n)
+				}
+				if name == "clues" && strings.Count(story, p.Text) != 1 {
+					t.Errorf("%s: clue %q must appear once in the story", c.ProblemID, p.Text)
+				}
+				if name == "twist picks" {
+					works, breaks := strings.HasPrefix(p.Text, "Still works: "), strings.HasPrefix(p.Text, "Breaks: ")
+					if works == breaks || p.Right && works != c.Twist.Survives {
+						t.Errorf("%s: twist pick %q disagrees with its verdict", c.ProblemID, p.Text)
+					}
+				}
+				if name == "asks" {
+					before += " " + strings.ToLower(p.Text+" "+p.Why)
+				}
+			}
+			if len(picks) < 3 || right == 0 || right == len(picks) || name != "clues" && right != 1 {
+				t.Errorf("%s: %s has %d right of %d", c.ProblemID, name, right, len(picks))
+			}
+		}
 		for _, leak := range leaks {
 			if strings.Contains(before, leak) {
 				t.Errorf("%s: %q gives the approach away before the choice", c.ProblemID, leak)

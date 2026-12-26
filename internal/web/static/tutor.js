@@ -901,6 +901,10 @@
       // chapter's prewritten page is put away.
       (window.dsaTeacher?.targets() || []).forEach(x => add(x.id, x.label, x.get, { lines: x.lines }));
     } else if (kind === 'chapter') {
+      const stage = document.querySelector('#lesson-game .g-stage');
+      if (stage && stage.offsetParent) {
+        add('game', `The game level on screen, "${textOf(document.querySelector('#lesson-game h2'), 60)}": ${textOf(document.querySelector('#lesson-game .g-prompt'), 160)}`, () => stage);
+      }
       const cards = [...document.querySelectorAll('#standard-chapter-content :is(.overview-card, .tutorial-card, .lesson-card, .memory-card)')]
         .filter(card => card.offsetParent && card.querySelector('h2'));
       cards.forEach((card, i) => {

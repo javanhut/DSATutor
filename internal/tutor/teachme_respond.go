@@ -32,7 +32,7 @@ type TeachClaim struct {
 // TeachRespondInput is what the learner was asked and what they typed.
 type TeachRespondInput struct {
 	Topic     string // the lesson topic
-	Kind      string // warmup, chunk, line or explain
+	Kind      string // warmup, chunk, line, explain or puzzle
 	Context   string // what was just taught (a part, a line of code and its explanation)
 	Prompt    string // the question the learner answered
 	Reference string // what a good answer contains
@@ -49,11 +49,44 @@ const respondSystem = `You are a patient, exacting tutor of data structures and 
 - "missing": up to 3 short points a complete answer would include that they left out.
 Judge understanding, not wording, spelling or grammar. Plain text, no LaTeX (write O(log n), not math markup); inline code in backticks. Respond with JSON only.`
 
+const asideSystem = `You help someone who is in the middle of a puzzle about choosing data structures and algorithms. They typed a question or an idea of their own. Answer it.
+
+- They may not understand the wording of the puzzle. Use short everyday words, explain any term you need, and use the numbers from their puzzle.
+- If they ask something, answer exactly that, first.
+- If they share an idea, first compare it with the correct answer in the notes. If their conclusion differs from it (for example they say it breaks and the notes say it still works), start with "Not quite:". Start with "Right:" only if both conclusion and reason match, and "Partly right:" if only one does. Then name the exact step of their thinking that holds or fails, and show it with one tiny example.
+- If they say they are lost, say what the step wants in one plain sentence, then give one everyday comparison.
+- If the step is unsolved, don't quote or name the correct answer. Give them one thing to check for themselves instead.
+- The notes are for you only. Never mention notes, labels or a "context". Judge their idea only by facts in the puzzle and the notes.
+At most 70 words. Plain sentences: no headings, lists, LaTeX or JSON.`
+
+// aside answers a question or idea typed during a "Reason it out" puzzle. It
+// asks for prose, because small models can stall inside structured output and
+// the learner is waiting mid-game.
+func (c *Client) aside(ctx context.Context, model, about, text string) (*TeachReply, string, error) {
+	m, err := c.resolve(model)
+	if err != nil {
+		return nil, "", err
+	}
+	user := truncate(strings.TrimSpace(about), 4000) + "\n\nThe learner wrote:\n" + text
+	reply, err := c.Chat(ctx, m.Name, []Message{{Role: "system", Content: asideSystem}, {Role: "user", Content: user}}, false, nil, func(Delta) error { return nil })
+	if err != nil {
+		return nil, m.Name, err
+	}
+	out := truncate(strings.TrimSpace(strings.NewReplacer("**", "", "`", "").Replace(reply.Content)), 1500)
+	if out == "" {
+		return nil, m.Name, fmt.Errorf("the model sent an empty reply")
+	}
+	return &TeachReply{Reply: out}, m.Name, nil
+}
+
 // Respond replies to the learner's typed response.
 func (c *Client) Respond(ctx context.Context, model string, in TeachRespondInput) (*TeachReply, string, error) {
 	answer := truncate(strings.TrimSpace(in.Answer), 3000)
 	if answer == "" {
 		return nil, "", fmt.Errorf("empty answer")
+	}
+	if in.Kind == "puzzle" {
+		return c.aside(ctx, model, in.Context, answer)
 	}
 	var user strings.Builder
 	fmt.Fprintf(&user, "Topic: %s\n", truncate(in.Topic, 300))

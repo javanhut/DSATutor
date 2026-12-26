@@ -81,3 +81,38 @@ func TestTeachProblemsPrefersTheLearnersTopic(t *testing.T) {
 		t.Errorf("first match = %+v", got)
 	}
 }
+
+// A question typed mid-puzzle is answered in prose, not structured output.
+func TestPuzzleAside(t *testing.T) {
+	ollama := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/tags":
+			w.Write([]byte(`{"models":[{"name":"m:latest"}]}`))
+		case "/api/show":
+			w.Write([]byte(`{"capabilities":["completion"]}`))
+		case "/api/chat":
+			var body struct {
+				Format   any `json:"format"`
+				Messages []struct {
+					Content string `json:"content"`
+				} `json:"messages"`
+			}
+			json.NewDecoder(r.Body).Decode(&body)
+			if body.Format != nil {
+				t.Error("asked for structured output")
+			}
+			if last := body.Messages[len(body.Messages)-1].Content; !strings.Contains(last, "the board") || !strings.Contains(last, "what is a run?") {
+				t.Errorf("prompt = %q", last)
+			}
+			w.Write([]byte(`{"message":{"content":"A run is **neighbours**."},"done":true}` + "\n"))
+		}
+	}))
+	defer ollama.Close()
+	t.Setenv("DSATUTOR_OLLAMA_URL", ollama.URL)
+	t.Setenv("DSATUTOR_TUTOR_MODEL", "")
+	rec := httptest.NewRecorder()
+	NewServer(nil).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/teachme/respond", strings.NewReader(`{"kind":"puzzle","context":"the board","answer":"what is a run?"}`)))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"reply":"A run is neighbours."`) {
+		t.Errorf("status %d: %s", rec.Code, rec.Body)
+	}
+}

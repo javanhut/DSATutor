@@ -286,11 +286,11 @@ function chapterLearningProfile(ch) {
   const misconceptions = (progress.misconceptions || [])
     .map((item) => item.text)
     .slice(0, 4);
-  let nextStep = "Study the worked example, then predict each next step.";
+  let nextStep = "Use mixed practice to keep pattern recognition sharp.";
   if (checksCorrect < checksTotal)
-    nextStep = "Answer the retrieval questions without looking back.";
+    nextStep = "Play the levels, then beat the boss round without hints.";
   else if (completionsCorrect < completionsTotal)
-    nextStep = "Finish the completion exercise without revealing an answer.";
+    nextStep = "Clear the code forge without hints.";
   else if (ch.category && solved === 0)
     nextStep = "Solve the first practice problem without the solution.";
   else if (ch.category && solved < 2)
@@ -298,7 +298,6 @@ function chapterLearningProfile(ch) {
   else if (reviewsDue) nextStep = "Complete the due review from memory.";
   else if (reviewReps === 0 && ch.category)
     nextStep = "Return for the scheduled review to make this durable.";
-  else nextStep = "Use mixed practice to keep pattern recognition sharp.";
   return {
     chapterNumber: ch.number,
     level,
@@ -355,7 +354,28 @@ function markChapterDone() {
 // Chapter lesson sections
 // ---------------------------------------------------------------------------
 
+// A lesson has three views: Play (the games), Practice (the ladder) and Notes
+// (the written version). A chapter always opens on Play.
+function showLessonTab(name) {
+  document.querySelector("#detail .chapter-content").dataset.tab = name;
+  document.querySelectorAll("#lesson-tabs button").forEach((b) => {
+    b.setAttribute("aria-selected", String(b.dataset.tab === name));
+  });
+  if (name !== "notes" && typeof stopLessonAudio === "function") stopLessonAudio();
+  syncLessonPosition?.();
+}
+
+function renderLessonTabs(ch) {
+  document.querySelectorAll("#lesson-tabs button").forEach((b) => {
+    b.classList.toggle("hidden", b.dataset.tab === "practice" && !ch.category);
+    b.onclick = () => showLessonTab(b.dataset.tab);
+  });
+  LessonGames.showMap(el("lesson-game"), ch);
+  showLessonTab("play");
+}
+
 function renderLesson(ch) {
+  renderLessonTabs(ch);
   renderLessonPath(ch);
   renderWhenToUse(ch);
   renderWorkedExamples(ch);
@@ -451,7 +471,8 @@ function renderLessonPath(ch) {
       .join(" ")}</div>`;
   }
   html += `<ol class="lesson-steps">
-    <li>Read the ideas and why they work</li>
+    <li>Play the levels: one idea each</li>
+    <li>Come here for the reasoning behind them</li>
     ${ch.workedExamples?.length ? "<li>Study the worked example step by step</li>" : ""}
     ${ch.completions?.length ? "<li>Fill in the completion problem</li>" : ""}
     ${ch.checkQuestions?.length ? "<li>Answer the check questions from memory</li>" : ""}

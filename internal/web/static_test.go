@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"dsatutor/internal/practice"
 )
 
 // Browsers skip a script with a syntax error and carry on without it, so a bad
@@ -46,4 +48,16 @@ func nodePath(t *testing.T) string {
 		t.Skip("node is not installed")
 	}
 	return node
+}
+
+// TestReasoningGames plays every "Reason it out" board on random instances and
+// checks that each case has one.
+func TestReasoningGames(t *testing.T) {
+	args := []string{"testdata/reason-games.cjs"}
+	for _, c := range practice.ReasoningCases {
+		args = append(args, c.ProblemID)
+	}
+	if out, err := exec.Command(nodePath(t), args...).CombinedOutput(); err != nil {
+		t.Errorf("%v\n%s", err, out)
+	}
 }

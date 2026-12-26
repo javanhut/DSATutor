@@ -14,7 +14,12 @@ behind it, is in [pedagogy.md](pedagogy.md). This page covers the mechanics.
 
 ## Chapter page layout
 
-The page reads top to bottom as one lesson:
+A chapter has three tabs and always opens on the first:
+
+- **Play**: the chapter's levels, a code forge per completion problem and a
+  boss round. See [lesson-games.md](lesson-games.md).
+- **Practice**: the category's problem ladder.
+- **Notes**: the written lesson below, which reads top to bottom.
 
 1. **Overview**: summary, the motivating problem ("why you need this"),
    objectives, and prerequisite chapters.
@@ -27,8 +32,8 @@ The page reads top to bottom as one lesson:
    its memory tips (hidden when a chapter has no storyboard).
 6. **Your Turn: Complete the Code**: the faded example, checked in the browser.
 7. **Check Your Understanding**: retrieval questions, answered before the
-   answer is shown. Answering all of them marks the chapter done (✓ in the
-   sidebar).
+   answer is shown. These and the completions are the same ones the boss
+   round and code forge use, and either place counts towards ✓ in the sidebar.
 8. **Practice Ladder**: the category's problems in order, with progress.
 9. **Code Examples**: every concept's code in one place.
 
@@ -82,4 +87,6 @@ longer shows.
 3. Storyboard IDs must match an animator registered in
    `internal/web/static/app.js` (`animationRegistry['id'] = ...`); see
    [visualizer-system.md](visualizer-system.md) to add one.
-4. Run `imlazy test`. The content checks report anything missing.
+4. Write its levels in `internal/web/static/game-chNN.js` and add the script to
+   `index.html`; see [lesson-games.md](lesson-games.md).
+5. Run `imlazy test`. The content and game checks report anything missing.

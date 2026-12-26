@@ -9,11 +9,14 @@ LeetCode-style practice problems that run and are checked in the browser.
 The course is built on well-replicated learning research; see
 [docs/pedagogy.md](docs/pedagogy.md) for the evidence and the authoring rules.
 
-- **Worked examples, then fading**: each chapter solves a problem step by step
-  with subgoal labels, then gives a completion problem with the key lines
-  blanked out, then the practice ladder.
-- **Retrieval practice**: chapters end with questions answered from memory
-  before the answer is shown.
+- **Lessons are games**: a chapter opens on a map of short levels. You make the
+  algorithm's moves yourself, and a wrong move shows what it would have broken;
+  see [docs/lesson-games.md](docs/lesson-games.md).
+- **Then code, then practice**: each chapter's code forge rebuilds the key lines
+  of a real solution before you climb the practice ladder.
+- **Retrieval practice**: chapters end with a boss round answered from memory.
+- **Notes when you want them**: the written lesson, worked examples and
+  animations are one tab away.
 - **Hints that fade**: every problem has a guiding question, the key insight,
   a subgoal plan, and a code skeleton, in that order. The solution stays behind
   a soft gate until you've made an attempt.
@@ -32,8 +35,10 @@ The course is built on well-replicated learning research; see
 
 ## Features
 
+- **Lesson games**: random rounds, hints and stars for all 21 chapters, with
+  progress saved in the browser
 - **Algorithm Animations**: step-by-step walkthroughs with synchronized code highlighting
-- **Voice lessons**: every lesson section has a Listen button with a choice of
+- **Voice lessons**: every section of a chapter's Notes has a Listen button with a choice of
   [narration voices](docs/tts.md) — Ollama speech models (lfm3-audio, phonon)
   when available, with the bundled Piper voice as fallback — all synthesized
   server-side, so narration works the same wherever the container runs

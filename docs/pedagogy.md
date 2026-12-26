@@ -61,7 +61,10 @@ that practice category, and its problems link back to it.
 
 ## Writing a chapter
 
-A chapter page reads top to bottom as one lesson:
+A chapter is played first and read second. Its games are what learners see
+([lesson-games.md](lesson-games.md)); the written lesson described here is the
+Notes tab, the source for the code forge and boss round, and what the tutor and
+narration work from. It reads top to bottom:
 
 1. **Motivation**: a concrete problem solved the slow way, so the learner
    feels why the new idea is needed. Use real numbers, e.g. "with n = 100,000
