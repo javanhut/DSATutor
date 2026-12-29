@@ -54,22 +54,7 @@ func BreakIt(p *practice.Problem, cases []BreakCase, reveal bool) *BreakResult {
 	}
 	tcs := make([]*practice.TestCase, len(cases))
 	for i, c := range cases {
-		tc := &practice.TestCase{Input: c.Input, Expected: c.Expected, Timeout: caseTimeoutMS}
-		tcs[i] = tc
-		r, err := Run(p, p.Solution.Code, tc, Options{})
-		switch {
-		case err != nil:
-			res.Cases[i] = BreakCaseResult{Message: "could not run this case: " + err.Error()}
-		case r.Error != "":
-			res.Cases[i] = BreakCaseResult{Message: "the reference solution could not run this input: " + r.Error}
-		case r.Passed:
-			res.Cases[i] = BreakCaseResult{Valid: true}
-		default:
-			res.Cases[i] = BreakCaseResult{
-				Actual:  r.Actual,
-				Message: fmt.Sprintf("the reference returns %s for this input, so your expected value is wrong", show(r.Actual)),
-			}
-		}
+		res.Cases[i], tcs[i] = checkCase(p, c)
 	}
 
 	var wg sync.WaitGroup
@@ -99,6 +84,56 @@ func BreakIt(p *practice.Problem, cases []BreakCase, reveal bool) *BreakResult {
 		if m.Killed {
 			res.Caught++
 		}
+	}
+	return res
+}
+
+// checkCase runs one learner case on the reference solution: the case is
+// valid only when the reference returns the learner's expected output.
+func checkCase(p *practice.Problem, c BreakCase) (BreakCaseResult, *practice.TestCase) {
+	tc := &practice.TestCase{Input: c.Input, Expected: c.Expected, Timeout: caseTimeoutMS}
+	r, err := Run(p, p.Solution.Code, tc, Options{})
+	switch {
+	case err != nil:
+		return BreakCaseResult{Message: "could not run this case: " + err.Error()}, tc
+	case r.Error != "":
+		return BreakCaseResult{Message: "the reference solution could not run this input: " + r.Error}, tc
+	case r.Passed:
+		return BreakCaseResult{Valid: true}, tc
+	default:
+		return BreakCaseResult{
+			Actual:  r.Actual,
+			Message: fmt.Sprintf("the reference returns %s for this input, so your expected value is wrong", show(r.Actual)),
+		}, tc
+	}
+}
+
+// ReviewResult is the verdict on a learner's claim that one input breaks
+// one buggy solution ("Review this code").
+type ReviewResult struct {
+	Case   BreakCaseResult `json:"case"`
+	Breaks bool            `json:"breaks"`           // the mutant gets this valid case wrong
+	Actual interface{}     `json:"actual,omitempty"` // what the mutant returned
+	Error  string          `json:"error,omitempty"`  // or how it failed
+}
+
+// ReviewCase checks whether c, a case the reference agrees with, makes
+// mutant m return a wrong answer, error or time out.
+func ReviewCase(p *practice.Problem, m practice.Mutant, c BreakCase) *ReviewResult {
+	res := &ReviewResult{}
+	var tc *practice.TestCase
+	res.Case, tc = checkCase(p, c)
+	if !res.Case.Valid {
+		return res
+	}
+	r, err := Run(p, m.Code, tc, Options{})
+	switch {
+	case err != nil:
+		res.Breaks, res.Error = true, err.Error()
+	case r.Error != "":
+		res.Breaks, res.Error = true, r.Error
+	case !r.Passed:
+		res.Breaks, res.Actual = true, r.Actual
 	}
 	return res
 }

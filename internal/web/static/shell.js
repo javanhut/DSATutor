@@ -37,6 +37,11 @@
     if (first) first.click();
   }
 
+  // Loading the page reopens the last view, so going home has to clear it.
+  document.querySelector('.wordmark').addEventListener('click', (event) => {
+    if (!event.metaKey && !event.ctrlKey && !event.shiftKey) saveLastView(null);
+  });
+
   const themeBtn = document.getElementById('theme-toggle');
   if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
 
@@ -49,6 +54,49 @@
       syncThemeToggle();
     }
   });
+
+  const sidebar = document.getElementById('sidebar');
+  const menu = document.getElementById('course-menu');
+  const detail = document.getElementById('detail');
+  const narrow = window.matchMedia('(max-width: 900px)');
+
+  function setMenu(open) {
+    sidebar.classList.toggle('open', open);
+    menu.setAttribute('aria-expanded', String(open));
+    if (open) sidebar.querySelector('.chapter-item.active')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  menu.onclick = () => setMenu(!sidebar.classList.contains('open'));
+  narrow.addEventListener('change', () => setMenu(false));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && sidebar.classList.contains('open')) {
+      setMenu(false);
+      menu.focus();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (!sidebar.classList.contains('open')) return;
+    if (!sidebar.contains(event.target) || event.target.closest('.chapter-item, .sidebar-btn')) {
+      setMenu(false);
+    }
+  }, true);
+  sidebar.addEventListener('focusout', (event) => {
+    if (event.relatedTarget && !sidebar.contains(event.relatedTarget)) setMenu(false);
+  });
+
+  // Mode switches keep the lesson mounted. Restore its current marker on return.
+  function syncChapter() {
+    const reading = !detail.classList.contains('hidden');
+    document.querySelectorAll('#chapters .chapter-item').forEach((item, index) => {
+      const current = reading && state.chapters[index]?.number === state.current?.number;
+      item.classList.toggle('active', current);
+      if (current) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    });
+  }
+  const observer = new MutationObserver(syncChapter);
+  observer.observe(detail, { attributes: true, attributeFilter: ['class'] });
+  observer.observe(document.getElementById('chapters'), { childList: true });
 
   const handlers = {
     'home-start': startFirstChapter,

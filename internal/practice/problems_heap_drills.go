@@ -43,7 +43,7 @@ var HeapDrills = []*Problem{
 		TimeComplexity:  "O(log n) per push, O(1) for peek and size",
 		SpaceComplexity: "O(n)",
 		StarterCode:     "class MinHeap:\n    def __init__(self):\n        # The array that holds the heap\n        pass\n\n    def push(self, val):\n        # Append, then sift up\n        pass\n\n    def peek(self):\n        pass\n\n    def size(self):\n        pass\n\n    def toList(self):\n        pass",
-		Harness:         Harness{Mode: "design"},
+		Harness:         Harness{Mode: "design", Forbid: []string{"heapq"}},
 		Hints: []Hint{
 			{Level: 1, Type: "nudge", Content: "When a new item is appended at the end of the array, which single comparison tells you whether the heap property is broken, and which item can it be broken against?"},
 			{Level: 2, Type: "insight", Content: "Only the new item's parent can disagree with it, because every other pair was already in order. If the parent is larger, swap them; the item is now at the parent's index and has a new parent to compare with, so repeat. Each swap moves the item up one level, so a push costs at most the height of the tree, O(log n). This is sift-up, see Chapter 11.", ChapterRef: 11},
@@ -104,7 +104,7 @@ var HeapDrills = []*Problem{
 		TimeComplexity:  "O(log n) per push and pop, O(1) for peek and size",
 		SpaceComplexity: "O(n)",
 		StarterCode:     "class MinHeap:\n    def __init__(self):\n        pass\n\n    def push(self, val):\n        # Append, then sift up\n        pass\n\n    def pop(self):\n        # Return the smallest (or -1), then fix the heap by sifting down\n        pass\n\n    def peek(self):\n        pass\n\n    def size(self):\n        pass\n\n    def toList(self):\n        pass",
-		Harness:         Harness{Mode: "design"},
+		Harness:         Harness{Mode: "design", Forbid: []string{"heapq"}},
 		Hints: []Hint{
 			{Level: 1, Type: "nudge", Content: "After you remove the root there is a hole at index 0, and the array is one slot too long. Which single item can you move into the hole so that the array stays a complete tree, and which property might that item break?"},
 			{Level: 2, Type: "insight", Content: "Move the last item into the root: the shape stays complete, and only the root can now be too large. Fix it by sifting down: compare it with its children, swap with the smaller one if it is larger than that child, and repeat from the child's index. Each swap moves it one level down, so a pop costs O(log n). This is sift-down, see Chapter 11.", ChapterRef: 11},
@@ -286,7 +286,7 @@ var HeapDrills = []*Problem{
 		TimeComplexity:  "O(n log n)",
 		SpaceComplexity: "O(1)",
 		StarterCode:     "def heapSort(nums):\n    # Sort nums in ascending order with a heap and return it\n    pass",
-		Harness:         Harness{},
+		Harness:         Harness{Forbid: []string{"sorted", "sort"}},
 		Hints: []Hint{
 			{Level: 1, Type: "nudge", Content: "If a heap always gives you its largest item at index 0, where in the array would you like that item to end up, and what could you do with the slot it came from?"},
 			{Level: 2, Type: "insight", Content: "Use a max-heap inside the array itself. Swap the root with the last item of the heap, so the maximum lands in its final sorted position; the heap is now one item shorter and only its new root can be wrong, so sift it down within the smaller range. Repeat until one item is left. The sorted part grows from the right while the heap shrinks on the left. See Chapter 11.", ChapterRef: 11},

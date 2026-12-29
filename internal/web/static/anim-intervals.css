@@ -20,7 +20,7 @@
 .iv-label {
   flex: 0 0 var(--label-w);
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 
 .iv-track {
@@ -37,13 +37,13 @@
   top: 0;
   transform: translateX(-50%);
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--fs-xs);
 }
 
 .iv-section-title {
   margin-top: 8px;
   font-family: var(--sans);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -65,8 +65,9 @@
   position: absolute;
   top: -14px;
   left: 4px;
-  font-size: 10px;
+  font-size: var(--fs-xs);
   color: var(--mark);
+  background: var(--panel);
   white-space: nowrap;
 }
 
@@ -85,7 +86,7 @@
   transition: background 0.2s, border-color 0.2s, opacity 0.2s;
 }
 .iv-bar-label {
-  font-size: 10px;
+  font-size: var(--fs-xs);
   white-space: nowrap;
   color: var(--text);
 }
@@ -143,7 +144,7 @@
   gap: 6px;
   margin-top: 8px;
   font-family: var(--sans);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-dim);
 }
 .iv-swatch {
@@ -180,6 +181,8 @@
 }
 
 @media (max-width: 520px) {
-  .iv-viz { --label-w: 48px; }
-  .iv-bar-label { font-size: 9px; }
+  .iv-viz { --label-w: 62px; }
+  /* Bars are too thin for text here, and the row label has the same interval. */
+  .iv-bar-label { display: none; }
+  .iv-output .iv-bar-label { display: inline; }
 }

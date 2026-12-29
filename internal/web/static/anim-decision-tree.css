@@ -38,7 +38,7 @@
 }
 .dt-sub {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   text-anchor: middle;
 }
 .dt-sub-found { fill: var(--accent-2); }

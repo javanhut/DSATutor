@@ -189,7 +189,7 @@
       if (view.tts !== had && view.active) render();
     });
     render();
-    root.scrollIntoView({ block: 'start' });
+    placeView('teachme');
   }
 
   // hide puts the view away. restore brings back the chapter or home page;
@@ -204,13 +204,14 @@
     if (restore) {
       const current = typeof state !== 'undefined' && state.current;
       document.getElementById(current ? 'detail' : 'detail-empty')?.classList.remove('hidden');
+      placeView('lesson', true);
     }
   }
 
   toggle.addEventListener('click', () => (view.active ? hide(true) : show()));
   // Any other way of changing the page takes over from Teach Me.
   document.addEventListener('click', e => {
-    if (view.active && e.target.closest('#chapters .chapter-item, #practice-toggle, #sandbox-toggle, #behavioral-toggle, .wordmark')) hide(false);
+    if (view.active && e.target.closest('#chapters .chapter-item, #practice-toggle, #reason-toggle, #sandbox-toggle, #behavioral-toggle, .wordmark')) hide(false);
   }, true);
 
   async function fetchStatus() {

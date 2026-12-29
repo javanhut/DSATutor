@@ -26,7 +26,7 @@ var GreedyProblems = []*Problem{
 
 Return true if some sequence of jumps lands you on the last index, and false otherwise. An array of length 1 counts as already at the last index, so the answer is true.`,
 		Constraints: []string{
-			"1 <= nums.length <= 10^4",
+			"1 <= nums.length <= 10^5",
 			"0 <= nums[i] <= 10^5",
 		},
 		Examples: []Example{
@@ -43,6 +43,7 @@ Return true if some sequence of jumps lands you on the last index, and false oth
 			{Input: map[string]interface{}{"nums": []int{4, 0, 0, 0, 0, 1}}, Expected: false, Hidden: true, Note: "reach stops exactly one short of the end"},
 			{Input: map[string]interface{}{"nums": []int{3, 0, 0, 1, 0}}, Expected: true, Hidden: true, Note: "must land exactly on the one useful index"},
 			{Input: map[string]interface{}{"nums": []int{2, 3, 0, 0, 0}}, Expected: true, Hidden: true, Note: "always taking the full jump gets stuck; a shorter jump works"},
+			{Input: map[string]interface{}{"nums": gdlBigJumps(100000)}, Expected: true, Hidden: true, Timeout: 5000, Note: "100000 jumps of about 10^5 each, the largest input: marking every landing index is about 10^10 marks and runs out of time; tracking only the farthest reach is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(1)",
@@ -62,7 +63,7 @@ Return true if some sequence of jumps lands you on the last index, and false oth
         farthest = max(farthest, i + jump)
     return True`,
 			Explanation: "This is the gentlest greedy in the ladder: one left-to-right scan that keeps a single summary number, farthest, instead of exploring every route. It is the 1D DP reachability question from chapter 15 with the table collapsed to one value, which is possible because reachable indices form a prefix of the array.",
-			BruteForce:  "Mark index 0 reachable, then for every reachable index mark each of the nums[i] indices it can land on. That fills a reachable[] table correctly but costs O(n * max jump), up to 10^4 * 10^5 = 10^9 marks. The waste: it marks index 7 as reachable from index 2, again from index 3, again from index 4, though one mark was enough.",
+			BruteForce:  "Mark index 0 reachable, then for every reachable index mark each of the nums[i] indices it can land on. That fills a reachable[] table correctly but costs O(n * max jump), up to 10^5 * 10^5 = 10^10 marks. The waste: it marks index 7 as reachable from index 2, again from index 3, again from index 4, though one mark was enough.",
 			KeyInsight:  "Reachable indices are always a contiguous prefix [0, farthest]. So the whole table can be replaced by one number, and checking i > farthest tells you instantly whether index i is reachable.",
 			WhyItWorks: `Invariant (greedy stays ahead): when the loop reaches index i, every index in [0, farthest] is reachable and no reachable index lies beyond farthest.
 Why it holds: if some reachable j jumps to k = j + nums[j], then every index between j and k is reachable too, because a shorter jump is allowed. So the reachable set has no holes, and the largest j + nums[j] over the reachable j seen so far is exactly its right edge.
@@ -82,7 +83,8 @@ Consequence: if i > farthest, index i is not reachable. Any index after it could
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Reachability table (brute force)",
+					Name:    "Reachability table (brute force)",
+					TooSlow: true,
 					Code: `def canJump(nums):
     n = len(nums)
     reachable = [False] * n
@@ -137,6 +139,7 @@ The subarray must contain at least one element, so if every number is negative t
 			{Input: map[string]interface{}{"nums": []int{-1, 3, -5, 4}}, Expected: 4, Hidden: true, Note: "a dip too deep to cross: restart"},
 			{Input: map[string]interface{}{"nums": []int{0, -1, 0}}, Expected: 0, Hidden: true, Note: "zeros and a negative"},
 			{Input: map[string]interface{}{"nums": []int{8, -19, 5, -4, 20}}, Expected: 21, Hidden: true, Note: "the best run starts after a big drop"},
+			{Input: map[string]interface{}{"nums": gdlNoise(100000)}, Expected: gdlKadane(gdlNoise(100000)), Hidden: true, Timeout: 5000, Note: "100000 numbers, the largest input: every start and end is about 5 * 10^9 additions and runs out of time; Kadane's one pass is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(1)",
@@ -178,7 +181,8 @@ Every subarray ends at some index, so best = max over i of current is the true m
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Every start and end (brute force)",
+					Name:    "Every start and end (brute force)",
+					TooSlow: true,
 					Code: `def maxSubArray(nums):
     best = nums[0]
     for start in range(len(nums)):
@@ -334,6 +338,7 @@ Return the index of a starting station from which you can drive all the way arou
 			{Input: map[string]interface{}{"gas": []int{4, 5, 2, 6, 5, 3}, "cost": []int{3, 2, 7, 3, 2, 9}}, Expected: -1, Hidden: true, Note: "totals fall short by one"},
 			{Input: map[string]interface{}{"gas": []int{0, 0, 9}, "cost": []int{3, 3, 3}}, Expected: 2, Hidden: true, Note: "two resets before the real start"},
 			{Input: map[string]interface{}{"gas": []int{1, 2, 3, 4, 5, 5, 70}, "cost": []int{2, 3, 4, 3, 9, 6, 2}}, Expected: 6, Hidden: true, Note: "one huge station rescues the loop"},
+			{Input: map[string]interface{}{"gas": gdlGas(100000), "cost": gdlCost(100000)}, Expected: 99999, Hidden: true, Timeout: 5000, Note: "100000 stations where only the last one works and every other start runs until station 99998 before failing: simulating from every start is about 5 * 10^9 steps and runs out of time; one pass with a running tank is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(1)",
@@ -377,7 +382,8 @@ Why the final start works when total >= 0: the resets happen exactly at the lowe
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Simulate from every start (brute force)",
+					Name:    "Simulate from every start (brute force)",
+					TooSlow: true,
 					Code: `def canCompleteCircuit(gas, cost):
     n = len(gas)
     for start in range(n):
@@ -654,6 +660,7 @@ Return true if, after some sequence of operations (possibly none), the target ap
 			{Input: map[string]interface{}{"triplets": [][]int{{1, 1, 1}}, "target": []int{2, 2, 2}}, Expected: false, Hidden: true, Note: "everything too small"},
 			{Input: map[string]interface{}{"triplets": [][]int{{1, 5, 3}, {5, 1, 1}}, "target": []int{5, 5, 3}}, Expected: true, Hidden: true, Note: "two triplets combine"},
 			{Input: map[string]interface{}{"triplets": [][]int{{1, 2, 3}, {1, 2, 3}}, "target": []int{1, 2, 4}}, Expected: false, Hidden: true, Note: "one position never reached exactly"},
+			{Input: map[string]interface{}{"triplets": gdlTriplets(40), "target": []int{500, 600, 700}}, Expected: false, Hidden: true, Timeout: 5000, Note: "40 triplets and no safe one has 700 in the last position: trying every subset means up to 2^40 merges and runs out of time; one filtering pass is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(1)",
@@ -694,7 +701,8 @@ Exchange argument for the safe ones: take any subset S whose max equals the targ
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Try every subset (brute force)",
+					Name:    "Try every subset (brute force)",
+					TooSlow: true,
 					Code: `from itertools import combinations
 
 def mergeTriplets(triplets, target):
@@ -1045,4 +1053,87 @@ def checkValidString(s):
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, GreedyProblems...)
+}
+
+// gdlNext is a small deterministic generator for the stress inputs.
+func gdlNext(x int) int {
+	return (x*1103515245 + 12345) % (1 << 31)
+}
+
+// gdlBigJumps is n jumps between 90000 and 100000, with every 8th one 0.
+// Each nonzero jump covers at least 90000 indices and no two zeros are
+// adjacent, so the last index is always reachable.
+func gdlBigJumps(n int) []int {
+	nums := make([]int, n)
+	x := 99
+	for i := range nums {
+		x = gdlNext(x)
+		nums[i] = 90000 + x%10001
+		if i%8 == 7 {
+			nums[i] = 0
+		}
+	}
+	return nums
+}
+
+// gdlNoise is n values in [-10^4, 10^4].
+func gdlNoise(n int) []int {
+	nums := make([]int, n)
+	x := 2024
+	for i := range nums {
+		x = gdlNext(x)
+		nums[i] = x%20001 - 10000
+	}
+	return nums
+}
+
+// gdlKadane is the best sum of a non-empty run.
+func gdlKadane(nums []int) int {
+	best, here := nums[0], nums[0]
+	for _, v := range nums[1:] {
+		here = max(v, here+v)
+		best = max(best, here)
+	}
+	return best
+}
+
+// gdlBase is the per-station amount shared by gdlGas and gdlCost.
+func gdlBase(n int) []int {
+	base := make([]int, n)
+	x := 31
+	for i := range base {
+		x = gdlNext(x)
+		base[i] = 1 + x%5000
+	}
+	return base
+}
+
+// gdlGas and gdlCost give every station gas == cost except that station
+// n-2 costs one more and station n-1 gives one more. A start before n-2
+// reaches n-2 on an empty tank and fails there; start n-2 fails at once;
+// start n-1 carries one spare unit past n-2. So n-1 is the unique answer.
+func gdlGas(n int) []int {
+	gas := gdlBase(n)
+	gas[n-1]++
+	return gas
+}
+
+func gdlCost(n int) []int {
+	cost := gdlBase(n)
+	cost[n-2]++
+	return cost
+}
+
+// gdlTriplets is n triplets for target [500, 600, 700]: two safe ones
+// supply 500 and 600, the rest are safe with a last value below 700,
+// except one that has 700 but overshoots the first position. No safe
+// triplet has 700 last, so the target cannot be formed.
+func gdlTriplets(n int) [][]int {
+	triplets := [][]int{{500, 1, 1}, {1, 600, 1}, {900, 600, 700}}
+	x := 5
+	for len(triplets) < n {
+		x = gdlNext(x)
+		triplets = append(triplets, []int{1 + x%500, 1 + x%600, 1 + x%699})
+	}
+	return triplets
 }

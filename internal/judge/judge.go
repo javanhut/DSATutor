@@ -22,6 +22,7 @@ type Result struct {
 	Output    string         `json:"output,omitempty"` // anything the code printed
 	Error     string         `json:"error,omitempty"`
 	Message   string         `json:"message,omitempty"` // validator explanation, if any
+	TimedOut  bool           `json:"timedOut,omitempty"`
 	Steps     []sandbox.Step `json:"-"`
 	Truncated bool           `json:"truncated,omitempty"`
 }
@@ -54,6 +55,7 @@ func Run(p *practice.Problem, code string, tc *practice.TestCase, opts Options) 
 		Error:     resp.Error,
 		Steps:     resp.Steps,
 		Truncated: resp.Truncated,
+		TimedOut:  resp.TimedOut,
 	}
 	if !resp.Success || !resp.HasResult {
 		if res.Error == "" {
@@ -93,6 +95,7 @@ func Spec(p *practice.Problem, tc *practice.TestCase) (*sandbox.HarnessSpec, err
 		InPlace:    h.InPlace,
 		Prelude:    h.Prelude,
 		Validator:  h.Validator,
+		Forbid:     h.Forbid,
 		Expected:   normalize(tc.Expected),
 	}
 

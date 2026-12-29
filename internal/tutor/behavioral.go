@@ -390,6 +390,10 @@ func (c *Client) ScoreBehavioral(ctx context.Context, model string, in Behaviora
 		return nil, used, fmt.Errorf("the model's scorecard wasn't valid JSON: %w", err)
 	}
 	card.normalize()
+	if stats.Words == 0 {
+		// Nothing said is nothing to hire on, whatever the model wrote.
+		card.Verdict = capVerdict(card.Verdict, verdicts[0])
+	}
 	card.Stats = stats
 	return &card, used, nil
 }

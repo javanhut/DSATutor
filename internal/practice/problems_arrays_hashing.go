@@ -1,5 +1,10 @@
 package practice
 
+import (
+	"math/rand"
+	"strings"
+)
+
 // ArraysHashingProblems is the arrays-hashing ladder (chapter 2). Order runs
 // from the plainest use of a set to problems that combine several ideas:
 // set -> counting -> turning counts into pairs -> turning counts into
@@ -39,6 +44,7 @@ Positions don't matter: the two equal values can be next to each other or far ap
 			{Input: map[string]interface{}{"nums": []int{0, -1, 1, -2, 2}}, Expected: false, Hidden: true, Note: "a value and its negative are different values"},
 			{Input: map[string]interface{}{"nums": []int{5, 4, 3, 2, 1, 5}}, Expected: true, Hidden: true, Note: "repeat far apart (not adjacent)"},
 			{Input: map[string]interface{}{"nums": []int{1000000000, -1000000000, 999999999, 1000000000}}, Expected: true, Hidden: true, Note: "extreme values from the constraints"},
+			{Input: map[string]interface{}{"nums": ahLadderRepeatAtEnd(100000)}, Expected: true, Hidden: true, Timeout: 5000, Note: "100000 values whose only repeat is the last two: comparing every pair is about 5 billion comparisons and runs out of time; one pass with a set is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(n)",
@@ -92,6 +98,7 @@ Positions don't matter: the two equal values can be next to each other or far ap
 					TimeComplexity:  "O(n^2)",
 					SpaceComplexity: "O(1)",
 					Explanation:     "Checks all n(n-1)/2 pairs. Correct, and uses no extra memory, but too slow for n = 10^5.",
+					TooSlow:         true,
 				},
 				{
 					Name: "Sort, then compare neighbours",
@@ -759,6 +766,7 @@ Given a list of strings strs, put the words into groups so that two words share 
 			{Input: map[string]interface{}{"strs": []string{"aab", "aba", "abb", "bab"}}, Expected: [][]string{{"aab", "aba"}, {"abb", "bab"}}, Hidden: true, Note: "same letters, different counts must not be grouped"},
 			{Input: map[string]interface{}{"strs": []string{"ab", "ba", "ab"}}, Expected: [][]string{{"ab", "ba", "ab"}}, Hidden: true, Note: "duplicate strings stay in the group twice"},
 			{Input: map[string]interface{}{"strs": []string{"bdddddddddd", "bbbbbbbbbbc"}}, Expected: [][]string{{"bdddddddddd"}, {"bbbbbbbbbbc"}}, Hidden: true, Note: "letter counts above 9 (a joined-digit key without separators would collide)"},
+			{Input: map[string]interface{}{"strs": ahLadderLoneWords()}, Expected: ahLadderSingletons(ahLadderLoneWords()), Hidden: true, Timeout: 5000, Note: "10000 words of 40 to 76 letters, no two of them anagrams: comparing each word with every earlier group sorts letters about 100 million times and runs out of time; one letter-count key per word is O(n * k)"},
 		},
 		TimeComplexity:  "O(n * k)",
 		SpaceComplexity: "O(n * k)",
@@ -837,6 +845,7 @@ Given a list of strings strs, put the words into groups so that two words share 
 					TimeComplexity:  "O(n^2 * k log k)",
 					SpaceComplexity: "O(n * k)",
 					Explanation:     "Checks each word against one member of every group. Correct but quadratic in the number of words.",
+					TooSlow:         true,
 				},
 			},
 		},
@@ -1264,6 +1273,7 @@ getRandom is only called when the set holds at least one value.`,
 			{Input: map[string]interface{}{"operations": []string{"RandomizedSet", "insert", "insert", "insert", "insert", "insert", "insert", "remove", "remove", "remove", "remove", "remove", "getRandom", "getRandom", "getRandom"}, "values": [][]int{{}, {1}, {2}, {3}, {4}, {5}, {6}, {1}, {2}, {3}, {4}, {5}, {}, {}, {}}}, Expected: []interface{}{nil, true, true, true, true, true, true, true, true, true, true, true, 6, 6, 6}, Hidden: true, Note: "after five removals getRandom may only ever return the survivor"},
 			{Input: map[string]interface{}{"operations": []string{"RandomizedSet", "insert", "insert", "remove", "getRandom", "remove"}, "values": [][]int{{}, {-2147483648}, {2147483647}, {-2147483648}, {}, {0}}}, Expected: []interface{}{nil, true, true, true, 2147483647, false}, Hidden: true, Note: "extreme 32-bit values; removing an absent 0"},
 			{Input: map[string]interface{}{"operations": []string{"RandomizedSet", "remove", "insert", "getRandom"}, "values": [][]int{{}, {1}, {1}, {}}}, Expected: []interface{}{nil, false, true, 1}, Hidden: true, Note: "remove on an empty set"},
+			{Input: ahLadderInsertRemove(99999), Expected: ahLadderInsertRemoveExpected(99999), Hidden: true, Timeout: 5000, Note: "199999 calls: insert 1 to 99999, then remove from the newest down to one survivor. A plain list scans itself on every call, about 10 billion steps, and runs out of time; the list plus index map is O(1) per call"},
 		},
 		TimeComplexity:  "O(1)",
 		SpaceComplexity: "O(n)",
@@ -1383,6 +1393,7 @@ class RandomizedSet:
 					TimeComplexity:  "O(n) for insert and remove, O(1) for getRandom",
 					SpaceComplexity: "O(n)",
 					Explanation:     "Correct and simple, but every membership test scans the list and list.remove shifts the elements after the removed one.",
+					TooSlow:         true,
 				},
 				{
 					Name: "A set, copied on every getRandom",
@@ -1451,10 +1462,12 @@ Follow-up: use only O(1) extra space, not counting the output list.`,
 			{Input: map[string]interface{}{"nums": []int{-2, -3, -4}}, Expected: []int{12, 8, 6}, Hidden: true, Note: "all negative"},
 			{Input: map[string]interface{}{"nums": []int{1, 1, 1, 1, 1}}, Expected: []int{1, 1, 1, 1, 1}, Hidden: true, Note: "all ones"},
 			{Input: map[string]interface{}{"nums": []int{5, -1, 2, 3, -2, 1}}, Expected: []int{12, -60, 30, 20, -30, 60}, Hidden: true, Note: "mixed signs, longer array"},
+			{Input: map[string]interface{}{"nums": ahLadderProductNums(100000)}, Expected: ahLadderProductExpected(ahLadderProductNums(100000)), Hidden: true, Timeout: 5000, Note: "100000 values (mostly 1, with some -1 and 2): multiplying the other n - 1 values for every position is 10 billion multiplications and runs out of time; prefix and suffix products are O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(1) extra (the output list doesn't count)",
 		StarterCode:     "def productExceptSelf(nums):\n    # Write your solution here\n    pass",
+		Harness:         Harness{Forbid: []string{"Div", "FloorDiv", "Pow", "pow", "truediv", "floordiv"}},
 		Hints: []Hint{
 			{Level: 1, Type: "nudge", Content: "The product of everything except nums[i] splits into two parts around i. What are they, and could you compute each part for every i without starting over each time?"},
 			{Level: 2, Type: "insight", Content: "answer[i] = (product of everything left of i) * (product of everything right of i). A left-to-right pass can keep a running prefix product, and a right-to-left pass a running suffix product. Each running product is updated with one multiplication per step, so nothing is recomputed. This is precomputation over an array, the arrays half of Chapter 2.", ChapterRef: 2},
@@ -1517,6 +1530,7 @@ Follow-up: use only O(1) extra space, not counting the output list.`,
 					TimeComplexity:  "O(n^2)",
 					SpaceComplexity: "O(1) extra",
 					Explanation:     "Recomputes each product from scratch; correct but too slow for n = 10^5.",
+					TooSlow:         true,
 				},
 				{
 					Name: "Separate prefix and suffix arrays",
@@ -1765,4 +1779,96 @@ Your algorithm must run in O(n) time and use only O(1) extra memory. You are all
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, ArraysHashingProblems...)
+}
+
+// ahLadderRepeatAtEnd is n - 1 different values in a fixed shuffled order,
+// then a copy of the last one, so the only repeat is the final pair.
+func ahLadderRepeatAtEnd(n int) []int {
+	nums := make([]int, 0, n)
+	for _, v := range rand.New(rand.NewSource(21)).Perm(n - 1) {
+		nums = append(nums, v*20000-1000000000)
+	}
+	return append(nums, nums[n-2])
+}
+
+// ahLadderLoneWords is 10000 words that share a shuffled base of the letters
+// a-j (four of each) and then spell their own index in digits as counts of
+// k, l, m and n, so no two words have the same letter counts.
+func ahLadderLoneWords() []string {
+	rng := rand.New(rand.NewSource(22))
+	base := []byte(strings.Repeat("abcdefghij", 4))
+	words := make([]string, 10000)
+	for i := range words {
+		rng.Shuffle(len(base), func(a, b int) { base[a], base[b] = base[b], base[a] })
+		word := string(base)
+		for d, n := 0, i; d < 4; d, n = d+1, n/10 {
+			word += strings.Repeat(string(rune('k'+d)), n%10)
+		}
+		words[i] = word
+	}
+	return words
+}
+
+func ahLadderSingletons(words []string) [][]string {
+	groups := make([][]string, len(words))
+	for i, w := range words {
+		groups[i] = []string{w}
+	}
+	return groups
+}
+
+// ahLadderInsertRemove inserts 1..n, then removes n down to 2, then asks
+// getRandom, which can only return the survivor 1.
+func ahLadderInsertRemove(n int) map[string]interface{} {
+	ops := []string{"RandomizedSet"}
+	values := [][]int{{}}
+	for v := 1; v <= n; v++ {
+		ops = append(ops, "insert")
+		values = append(values, []int{v})
+	}
+	for v := n; v >= 2; v-- {
+		ops = append(ops, "remove")
+		values = append(values, []int{v})
+	}
+	ops = append(ops, "getRandom")
+	values = append(values, []int{})
+	return map[string]interface{}{"operations": ops, "values": values}
+}
+
+func ahLadderInsertRemoveExpected(n int) []interface{} {
+	expected := []interface{}{nil}
+	for i := 0; i < 2*n-1; i++ {
+		expected = append(expected, true)
+	}
+	return append(expected, 1)
+}
+
+// ahLadderProductNums is mostly 1, with -1 at every 1000th place and 2 at ten
+// places, so every prefix and suffix product stays within 2^10.
+func ahLadderProductNums(n int) []int {
+	nums := make([]int, n)
+	for i := range nums {
+		nums[i] = 1
+		if i%1000 == 7 {
+			nums[i] = -1
+		}
+		if i%(n/10) == 3 {
+			nums[i] = 2
+		}
+	}
+	return nums
+}
+
+// ahLadderProductExpected divides the total product by each value; that is
+// exact because no value is 0.
+func ahLadderProductExpected(nums []int) []int {
+	total := 1
+	for _, v := range nums {
+		total *= v
+	}
+	answer := make([]int, len(nums))
+	for i, v := range nums {
+		answer[i] = total / v
+	}
+	return answer
 }

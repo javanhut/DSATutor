@@ -671,6 +671,7 @@ Answers within 10^-5 of the exact value are accepted.`,
 		TimeComplexity:  "O(log n)",
 		SpaceComplexity: "O(1)",
 		StarterCode:     "def myPow(x, n):\n    # Write your solution here\n    pass",
+		Harness:         Harness{Forbid: []string{"Pow", "pow"}},
 		Hints: []Hint{
 			{Level: 1, Type: "nudge", Content: "If you already know x^5, how many multiplications does it take to get x^10? And knowing x, x^2, x^4 and x^8, how would you build x^13 from them?"},
 			{Level: 2, Type: "insight", Content: "Fast exponentiation (Chapter 19). Write n in binary: 13 = 1101 = 8 + 4 + 1, so x^13 = x^8 * x^4 * x^1. Repeatedly squaring x gives x, x^2, x^4, x^8, ..., and you multiply the ones whose bit is 1 into the answer. n % 2 reads the lowest bit and n //= 2 drops it, so there are only about log2(n) rounds. Handle a negative n first by using 1/x and -n.", ChapterRef: 19},
@@ -897,6 +898,7 @@ The query point itself is not added to the collection.`,
 			{Input: map[string]interface{}{"operations": []string{"DetectSquares", "add", "add", "add", "add", "add", "add", "count", "count"}, "values": []interface{}{[]interface{}{}, [][]int{{5, 0}}, [][]int{{0, 5}}, [][]int{{5, 5}}, [][]int{{10, 0}}, [][]int{{10, 5}}, [][]int{{0, 0}}, [][]int{{0, 0}}, [][]int{{5, 0}}}}, Expected: []interface{}{nil, nil, nil, nil, nil, nil, nil, 1, 2}, Note: "query between two squares: both sides count", Hidden: true},
 			{Input: map[string]interface{}{"operations": []string{"DetectSquares", "add", "add", "add", "add", "add", "count", "count", "add", "count"}, "values": []interface{}{[]interface{}{}, [][]int{{2, 2}}, [][]int{{2, 4}}, [][]int{{4, 2}}, [][]int{{2, 3}}, [][]int{{3, 2}}, [][]int{{4, 4}}, [][]int{{3, 3}}, [][]int{{4, 4}}, [][]int{{3, 3}}}}, Expected: []interface{}{nil, nil, nil, nil, nil, nil, 1, 1, nil, 1}, Note: "squares of different sizes sharing a corner", Hidden: true},
 			{Input: map[string]interface{}{"operations": []string{"DetectSquares", "add", "add", "add", "add", "add", "count", "count"}, "values": []interface{}{[]interface{}{}, [][]int{{0, 0}}, [][]int{{0, 0}}, [][]int{{0, 1}}, [][]int{{0, 1}}, [][]int{{1, 0}}, [][]int{{1, 1}}, [][]int{{1, 0}}}}, Expected: []interface{}{nil, nil, nil, nil, nil, nil, 4, 0}, Note: "duplicates at two corners multiply: 2 * 2 * 1 = 4", Hidden: true},
+			{Input: map[string]interface{}{"operations": mthSquaresOps(), "values": mthSquaresValues()}, Expected: mthSquaresExpected(mthSquaresOps(), mthSquaresValues()), Hidden: true, Timeout: 5000, Note: "2100 adds (1800 of them on the diagonal through both queries, 300 distinct points in all), then 900 counts: rescanning the list of every added point for each corner is billions of comparisons and runs out of time; counting over the distinct points is fast"},
 		},
 		TimeComplexity:  "O(1) per add, O(p) per count, where p is the number of distinct points",
 		SpaceComplexity: "O(p)",
@@ -973,7 +975,8 @@ class DetectSquares:
 					Explanation:     "Fix the corner directly above or below the query instead of the diagonal: it sets the side length, and the square can extend left or right. Iterating over the distinct y values in that column (a Counter, not a list with repeats) is what avoids double counting duplicates. It is faster when columns are sparse.",
 				},
 				{
-					Name: "Brute force over a list of points",
+					Name:    "Brute force over a list of points",
+					TooSlow: true,
 					Code: `class DetectSquares:
     def __init__(self):
         self.points = []
@@ -1004,4 +1007,77 @@ class DetectSquares:
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, MathProblems...)
+}
+
+// mthSquaresOps and mthSquaresValues are the Detect Squares time-limit run:
+// (i, i) added 18 times for i = 1..100, then (0, i) and (i, 0) for every i
+// and (101, i) and (i, 101) for even i, then 900 counts alternating between
+// (0, 0) and (101, 101). Every diagonal point is a candidate corner for both
+// queries.
+func mthSquaresOps() []string {
+	ops := []string{"DetectSquares"}
+	for range mthSquaresPoints() {
+		ops = append(ops, "add")
+	}
+	for range 900 {
+		ops = append(ops, "count")
+	}
+	return ops
+}
+
+func mthSquaresPoints() [][]int {
+	var points [][]int
+	for range 18 {
+		for i := 1; i <= 100; i++ {
+			points = append(points, []int{i, i})
+		}
+	}
+	for i := 1; i <= 100; i++ {
+		points = append(points, []int{0, i}, []int{i, 0})
+		if i%2 == 0 {
+			points = append(points, []int{101, i}, []int{i, 101})
+		}
+	}
+	return points
+}
+
+func mthSquaresValues() []interface{} {
+	values := []interface{}{[]interface{}{}}
+	for _, p := range mthSquaresPoints() {
+		values = append(values, [][]int{p})
+	}
+	for k := range 900 {
+		q := 101 * (k % 2)
+		values = append(values, [][]int{{q, q}})
+	}
+	return values
+}
+
+// mthSquaresExpected replays the calls with a count per distinct point: a
+// query (qx, qy) and a diagonal corner (px, py) with |px - qx| = |py - qy| > 0
+// make a square with (px, qy) and (qx, py).
+func mthSquaresExpected(ops []string, values []interface{}) []interface{} {
+	type point struct{ x, y int }
+	counts := map[point]int{}
+	out := make([]interface{}, len(ops))
+	for i, op := range ops {
+		if op == "DetectSquares" {
+			continue
+		}
+		arg := values[i].([][]int)[0]
+		q := point{arg[0], arg[1]}
+		if op == "add" {
+			counts[q]++
+			continue
+		}
+		ways := 0
+		for p, c := range counts {
+			dx, dy := p.x-q.x, p.y-q.y
+			if dx != 0 && (dx == dy || dx == -dy) {
+				ways += c * counts[point{p.x, q.y}] * counts[point{q.x, p.y}]
+			}
+		}
+		out[i] = ways
+	}
+	return out
 }

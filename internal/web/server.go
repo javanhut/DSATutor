@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
 	"os/signal"
 	"syscall"
@@ -73,10 +74,13 @@ func (s *Server) Listen(addr string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	listener, err := listen(addr)
+	if err != nil {
+		return err
+	}
 	failed := make(chan error, 1)
-	go func() { failed <- server.ListenAndServe() }()
-	log.Printf("Web UI listening on %s\n", addr)
-
+	go func() { failed <- server.Serve(listener) }()
+	log.Printf("Web UI listening on http://%s\n", listener.Addr())
 	select {
 	case err := <-failed:
 		return err
@@ -86,12 +90,27 @@ func (s *Server) Listen(addr string) error {
 	log.Print("Shutting down")
 	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
-	err := server.Shutdown(ctx)
+	err = server.Shutdown(ctx)
 	if errors.Is(err, context.DeadlineExceeded) {
 		// A long tutor stream is still open; cut it off.
 		return server.Close()
 	}
 	return err
+}
+
+// listen binds addr, or a free port on the same host when addr is taken.
+func listen(addr string) (net.Listener, error) {
+	listener, err := net.Listen("tcp", addr)
+	if !errors.Is(err, syscall.EADDRINUSE) {
+		return listener, err
+	}
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil, err
+	}
+	// Browsers keep progress per address, so say why it looks empty.
+	log.Printf("%s is already in use, so this run gets another port. Progress saved in the browser at %s won't show there.", addr, addr)
+	return net.Listen("tcp", net.JoinHostPort(host, "0"))
 }
 
 func (s *Server) routes() {

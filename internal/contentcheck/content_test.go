@@ -201,6 +201,11 @@ func checkTests(t *testing.T, p *practice.Problem) {
 		if tc.Note == "" {
 			t.Errorf("test %d: Note must say what the case checks", i+1)
 		}
+		// Timed cases are stress inputs: too big to show, and the Run
+		// button must not be able to pick one.
+		if tc.Timeout > 0 && !tc.Hidden {
+			t.Errorf("test %d: a timed case (Timeout %d) must be Hidden", i+1, tc.Timeout)
+		}
 	}
 	if len(p.TestCases) < 6 || visible < 2 || hidden < 2 {
 		t.Errorf("needs at least 6 tests with at least 2 visible and 2 hidden (has %d: %d visible, %d hidden)", len(p.TestCases), visible, hidden)
@@ -493,7 +498,7 @@ func checkChapter(t *testing.T, ch chapter.Chapter, animations map[string]bool) 
 	}
 }
 
-var registryRe = regexp.MustCompile(`animationRegistry\['([^']+)'\]`)
+var registryRe = regexp.MustCompile(`animationRegistry\[['"]([^'"]+)['"]\]`)
 var fullPageRe = regexp.MustCompile(`const fullPageTopics = \[([^\]]*)\]`)
 
 func registeredAnimations(t *testing.T) map[string]bool {

@@ -8,6 +8,7 @@ import (
 
 	"dsatutor/internal/chapter"
 	"dsatutor/internal/practice"
+	"dsatutor/internal/sandbox"
 	"dsatutor/internal/storage"
 	"dsatutor/internal/ui"
 	"dsatutor/internal/web"
@@ -50,6 +51,10 @@ func main() {
 		stats := problemLoader.GetStats()
 		log.Printf("Loaded %d practice problems (Easy: %d, Medium: %d, Hard: %d)",
 			stats["total"], stats["easy"], stats["medium"], stats["hard"])
+
+		if problem := sandbox.OxigenProblem(); problem != "" {
+			log.Printf("Oxigen solutions won't work: %s", problem)
+		}
 
 		server := web.NewServerWithPractice(registry.All(), problemLoader)
 		if err := server.Listen(*addr); err != nil {

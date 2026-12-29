@@ -44,14 +44,43 @@ var (
 	oxigenCommentRe = regexp.MustCompile(`//[^\n]*`)
 	// Native functions such as __exec and __read_file are globals in every
 	// Oxigen module, so no identifier may start with two underscores.
-	oxigenNativeRe = regexp.MustCompile(`__[A-Za-z0-9_]`)
-	oxigenStructRe = regexp.MustCompile(`(?m)^\s*struct\s+([A-Za-z_][A-Za-z0-9_]*)`)
+	oxigenNativeRe  = regexp.MustCompile(`__[A-Za-z0-9_]`)
+	oxigenVersionRe = regexp.MustCompile(`\d+(?:\.\d+)+`)
+	oxigenStructRe  = regexp.MustCompile(`(?m)^\s*struct\s+([A-Za-z_][A-Za-z0-9_]*)`)
 )
 
 // OxigenAvailable reports whether the oxigen binary is on PATH.
 func OxigenAvailable() bool {
 	_, err := exec.LookPath(OxigenBinary)
 	return err == nil
+}
+
+// OxigenProblem explains why the installed oxigen can't judge solutions, or
+// returns "" when it can (or isn't installed at all). An older release doesn't
+// parse the harness, and its error points at a file the learner never wrote.
+func OxigenProblem() string {
+	path, err := exec.LookPath(OxigenBinary)
+	if err != nil {
+		return ""
+	}
+	dir, err := os.MkdirTemp("", "dsatutor-oxigen-*")
+	if err != nil {
+		return ""
+	}
+	defer os.RemoveAll(dir)
+	if err := os.WriteFile(filepath.Join(dir, "probe.oxi"), []byte(oxigenHarnessLib), 0600); err != nil {
+		return ""
+	}
+	// The library only defines functions, so a release that can read it
+	// prints nothing.
+	_, stderr, err := runOxigen(dir, "probe.oxi", 5000)
+	if errors.Is(err, context.DeadlineExceeded) || (err == nil && len(stderr) == 0) {
+		return ""
+	}
+	version, _, _ := runOxigen(dir, "--version", 5000)
+	return fmt.Sprintf("DSA Tutor found Oxigen %s at %s, which can't run the code that checks answers. "+
+		"Put a newer oxigen first on PATH and restart DSA Tutor, or switch the language to Python.",
+		oxigenVersionRe.FindString(string(version)), path)
 }
 
 // ValidateOxigenCode rejects imports outside AllowedOxigenModules, local file
@@ -132,6 +161,11 @@ func executeOxigen(req ExecuteRequest, timeout int) (*ExecuteResponse, error) {
 
 	stdout, stderr, err := runOxigen(tmpDir, "harness.oxi", timeout)
 	resp := oxigenResponse(stdout, stderr, err, timeout, true)
+	if !resp.HasResult && !resp.TimedOut {
+		if problem := OxigenProblem(); problem != "" {
+			return failed("Your solution wasn't judged. " + problem), nil
+		}
+	}
 	if !resp.HasResult || resp.Error != "" {
 		return resp.ExecuteResponse, nil
 	}
@@ -184,6 +218,7 @@ func oxigenResponse(stdout, stderr []byte, runErr error, timeout int, judged boo
 	res := oxigenResult{ExecuteResponse: &ExecuteResponse{Steps: []Step{}}}
 	if errors.Is(runErr, context.DeadlineExceeded) {
 		res.Error = fmt.Sprintf("Execution timed out after %d ms", timeout)
+		res.TimedOut = true
 		return res
 	}
 

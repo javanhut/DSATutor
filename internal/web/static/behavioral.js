@@ -76,7 +76,7 @@
     toggle.classList.add('active');
     view.active = true;
     render();
-    root.scrollIntoView({ block: 'start' });
+    placeView('leadership');
     if (!view.bank) {
       try { view.bank = await (await fetch('/api/tutor/behavioral/questions')).json(); } catch (e) { view.bank = { themes: [], questions: [], error: e.message }; }
       if (view.active) render();
@@ -95,13 +95,14 @@
     if (restore) {
       const current = typeof state !== 'undefined' && state.current;
       $(current ? 'detail' : 'detail-empty')?.classList.remove('hidden');
+      placeView('lesson', true);
     }
   }
 
   toggle.addEventListener('click', () => (view.active ? leave(true) : show()));
   // Any other way of changing the page takes over.
   document.addEventListener('click', (e) => {
-    if (!view.active || !e.target.closest('#chapters .chapter-item, #practice-toggle, #sandbox-toggle, #teachme-toggle, .wordmark')) return;
+    if (!view.active || !e.target.closest('#chapters .chapter-item, #practice-toggle, #reason-toggle, #sandbox-toggle, #teachme-toggle, .wordmark')) return;
     if (view.interview && !view.ending) {
       if (!confirm('Abandon the interview? It will not be scored.')) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       abandon();

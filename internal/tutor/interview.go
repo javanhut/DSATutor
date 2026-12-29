@@ -259,7 +259,42 @@ func (c *Client) Score(ctx context.Context, model string, in ScoreInput) (*Score
 		return nil, used, fmt.Errorf("the model's scorecard wasn't valid JSON: %w", err)
 	}
 	card.normalize()
+	card.applyEvidence(in)
 	return &card, used, nil
+}
+
+// applyEvidence overrides what the model can't be trusted on with facts the
+// server knows. Code that is missing or passes no test can't earn better than
+// No Hire however the conversation went, and a candidate who never spoke
+// can't have been given hints.
+func (s *Scorecard) applyEvidence(in ScoreInput) {
+	if strings.TrimSpace(in.Code) == "" || (in.Tests != nil && in.Tests.TotalCount > 0 && in.Tests.PassedCount == 0) {
+		s.Verdict = capVerdict(s.Verdict, "No Hire")
+		s.ReachedOptimal = false
+	}
+	spoke := false
+	for _, m := range in.Transcript {
+		spoke = spoke || (m.Role == "user" && strings.TrimSpace(m.Content) != "")
+	}
+	if !spoke {
+		s.HintsGiven = 0
+	}
+}
+
+// capVerdict returns v, or ceiling when v is the better verdict.
+func capVerdict(v, ceiling string) string {
+	rank := func(x string) int {
+		for i, known := range verdicts {
+			if known == x {
+				return i
+			}
+		}
+		return 0
+	}
+	if rank(v) > rank(ceiling) {
+		return ceiling
+	}
+	return v
 }
 
 // normalize clamps what a small model may get wrong.

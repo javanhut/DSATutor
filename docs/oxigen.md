@@ -8,7 +8,9 @@ sandbox header; the choice is remembered in localStorage under
 `imlazy setup` installs the `oxigen` binary with rvn, and the Docker image
 copies it from `javanhut/oxigen` (see [docker.md](docker.md)). If the server
 can't find it, Oxigen runs fail with a message saying so and Python keeps
-working.
+working. The same goes for a release too old to read the judge's harness
+(0.1.3 is): the server uses the first `oxigen` on its PATH, and says at startup
+and on each judged run which one that was. `which -a oxigen` lists them all.
 
 ## What works, and what doesn't
 

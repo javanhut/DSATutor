@@ -1,5 +1,7 @@
 package practice
 
+import "math/rand"
+
 // TreesProblems contains all trees category problems, ordered as a ladder
 // (see docs/pedagogy.md). Chapter 9 teaches the DFS template, BFS by levels
 // and the BST ordering that these problems practise. The ladder goes from
@@ -404,7 +406,8 @@ Removing a leaf can turn its parent into a leaf. If that parent's value is also 
 
 A node whose value is target but that still has at least one child is **not** removed.`,
 		Constraints: []string{
-			"The tree has between 1 and 3000 nodes",
+			"The tree has between 1 and 10^5 nodes",
+			"The tree is at most 16000 levels deep",
 			"1 <= Node.val, target <= 1000",
 		},
 		Examples: []Example{
@@ -421,6 +424,7 @@ A node whose value is target but that still has at least one child is **not** re
 			{Input: map[string]interface{}{"root": []interface{}{5, 2, 2, nil, 3}, "target": 2}, Expected: []interface{}{5, 2, nil, nil, 3}, Hidden: true, Note: "only the target leaf goes; the target node with child 3 stays"},
 			{Input: map[string]interface{}{"root": []interface{}{1, 2, 3, 2, 2}, "target": 2}, Expected: []interface{}{1, nil, 3}, Hidden: true, Note: "both children must be gone before the parent counts as a leaf"},
 			{Input: map[string]interface{}{"root": []interface{}{7}, "target": 4}, Expected: []interface{}{7}, Hidden: true, Note: "single node that does not match"},
+			{Input: map[string]interface{}{"root": treeTLChains(6, 15990), "target": 2}, Expected: []interface{}{1}, Hidden: true, Timeout: 5000, Note: "six chains of 15990 target nodes under a root of 1 (about 96000 nodes): peeling one layer per pass needs about 16000 passes over a shrinking tree, some 7.7 * 10^8 node visits, and runs out of time; one postorder pass is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(h)",
@@ -463,7 +467,8 @@ A node whose value is target but that still has at least one child is **not** re
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Brute force: remove one layer per pass",
+					Name:    "Brute force: remove one layer per pass",
+					TooSlow: true,
 					Code: `def removeLeafNodes(root, target):
     def one_pass(node):
         if node is None:
@@ -1282,6 +1287,7 @@ The **path sum** is the sum of the values on the path. Return the largest path s
 			{Input: map[string]interface{}{"root": []interface{}{2, -1}}, Expected: 2, Hidden: true, Note: "a negative child should be dropped, not added"},
 			{Input: map[string]interface{}{"root": []interface{}{5, 4, 8, 11, nil, 13, 4, 7, 2, nil, nil, nil, 1}}, Expected: 48, Hidden: true, Note: "longer path 7 -> 11 -> 4 -> 5 -> 8 -> 13"},
 			{Input: map[string]interface{}{"root": []interface{}{10, 2, 10, 20, 1, nil, -25, nil, nil, nil, nil, 3, 4}}, Expected: 42, Hidden: true, Note: "returning both branches upward double-counts; the path 20 -> 2 -> 10 -> 10 is the answer"},
+			{Input: map[string]interface{}{"root": treeTLCompleteValues(30000)}, Expected: treeTLCompleteMaxPath(treeTLCompleteValues(30000)), Hidden: true, Timeout: 5000, Note: "a complete tree of 30000 nodes with values from -1000 to 1000: walking every path from every node is about 9 * 10^8 steps and runs out of time; one DFS returning the best downward gain is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(h)",
@@ -1329,7 +1335,8 @@ The **path sum** is the sum of the values on the path. Return the largest path s
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Brute force: walk every simple path",
+					Name:    "Brute force: walk every simple path",
+					TooSlow: true,
 					Code: `def maxPathSum(root):
     neighbors = {}
     stack = [(root, None)]
@@ -1545,6 +1552,7 @@ The **distance** between two nodes is the number of edges on the unique path bet
 			{Input: map[string]interface{}{"n": 5, "edges": [][]int{{3, 0}, {3, 1}, {3, 2}, {3, 4}}}, Expected: []int{7, 7, 7, 4, 7}, Hidden: true, Note: "star whose centre is not node 0"},
 			{Input: map[string]interface{}{"n": 5, "edges": [][]int{{2, 4}, {0, 3}, {4, 0}, {1, 2}}}, Expected: []int{7, 10, 7, 10, 6}, Hidden: true, Note: "path 1-2-4-0-3 with shuffled labels and edges in random order and direction"},
 			{Input: map[string]interface{}{"n": 7, "edges": [][]int{{0, 1}, {0, 2}, {1, 3}, {1, 4}, {2, 5}, {2, 6}}}, Expected: []int{10, 11, 11, 16, 16, 16, 16}, Hidden: true, Note: "balanced tree: subtrees of equal size on both sides"},
+			{Input: map[string]interface{}{"n": 30000, "edges": treeTLPathEdges(30000)}, Expected: treeTLPathDistances(30000), Hidden: true, Timeout: 5000, Note: "a path of 30000 nodes: a BFS from every node is 9 * 10^8 steps and runs out of time; one postorder pass plus one rerooting pass is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(n)",
@@ -1601,7 +1609,8 @@ The **distance** between two nodes is the number of edges on the unique path bet
 			},
 			Alternatives: []AltSolution{
 				{
-					Name: "Brute force: BFS from every node",
+					Name:    "Brute force: BFS from every node",
+					TooSlow: true,
 					Code: `from collections import deque
 
 def sumOfDistancesInTree(n, edges):
@@ -1638,4 +1647,101 @@ def sumOfDistancesInTree(n, edges):
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, TreesProblems...)
+}
+
+// treeTLLevelOrder writes a tree given as child index arrays (-1 for none,
+// node 0 the root) in LeetCode level order, with trailing nulls trimmed.
+func treeTLLevelOrder(vals, left, right []int) []interface{} {
+	out := []interface{}{vals[0]}
+	queue := []int{0}
+	for head := 0; head < len(queue); head++ {
+		for _, c := range []int{left[queue[head]], right[queue[head]]} {
+			if c < 0 {
+				out = append(out, nil)
+			} else {
+				out = append(out, vals[c])
+				queue = append(queue, c)
+			}
+		}
+	}
+	for out[len(out)-1] == nil {
+		out = out[:len(out)-1]
+	}
+	return out
+}
+
+// treeTLChains is a root of value 1 with k chains of length h of value 2 below
+// it: the head of chain i is the left child of the root (i = 0) or the right
+// child of the head of chain i - 1, and each chain continues through left
+// children. With target 2 every node but the root is removed, and the tree is
+// 1 + k + h levels deep.
+func treeTLChains(k, h int) []interface{} {
+	n := 1 + k*h
+	vals, left, right := make([]int, n), make([]int, n), make([]int, n)
+	for i := range vals {
+		vals[i], left[i], right[i] = 2, -1, -1
+	}
+	vals[0] = 1
+	for c := 0; c < k; c++ {
+		head := 1 + c*h
+		if c == 0 {
+			left[0] = head
+		} else {
+			right[head-h] = head
+		}
+		for j := head; j < head+h-1; j++ {
+			left[j] = j + 1
+		}
+	}
+	return treeTLLevelOrder(vals, left, right)
+}
+
+// treeTLCompleteValues is a fixed pseudo-random list of n values in
+// -1000..1000; as a level-order list it is a complete tree with no nulls.
+func treeTLCompleteValues(n int) []interface{} {
+	rng := rand.New(rand.NewSource(17))
+	vals := make([]interface{}, n)
+	for i := range vals {
+		vals[i] = rng.Intn(2001) - 1000
+	}
+	return vals
+}
+
+// treeTLCompleteMaxPath is the maximum path sum of a complete tree stored as a
+// level-order list (children of i at 2i+1 and 2i+2), bottom-up.
+func treeTLCompleteMaxPath(vals []interface{}) int {
+	n := len(vals)
+	gain := make([]int, n)
+	best := vals[0].(int)
+	for i := n - 1; i >= 0; i-- {
+		l, r := 0, 0
+		if 2*i+1 < n && gain[2*i+1] > 0 {
+			l = gain[2*i+1]
+		}
+		if 2*i+2 < n && gain[2*i+2] > 0 {
+			r = gain[2*i+2]
+		}
+		v := vals[i].(int)
+		best = max(best, v+l+r)
+		gain[i] = v + max(l, r)
+	}
+	return best
+}
+
+func treeTLPathEdges(n int) [][]int {
+	edges := make([][]int, n-1)
+	for i := range edges {
+		edges[i] = []int{i, i + 1}
+	}
+	return edges
+}
+
+// treeTLPathDistances: on the path 0-1-...-(n-1), node i is 1..i steps from
+// the nodes before it and 1..n-1-i steps from the nodes after it.
+func treeTLPathDistances(n int) []int {
+	out := make([]int, n)
+	for i := range out {
+		out[i] = i*(i+1)/2 + (n-1-i)*(n-i)/2
+	}
+	return out
 }

@@ -1,5 +1,7 @@
 // "Break it": the learner writes test cases, and each one is judged by how
-// many buggy copies of the solution it catches. Adds its own tab to the
+// many buggy copies of the solution it catches. Its second mode, "Review
+// code", shows one buggy copy as a teammate's solution: find an input it
+// gets wrong, then fix it, as in a code-review interview question. Adds its own tab to the
 // problem page (only for problems with mutants) so app.js needs no edits;
 // it relies on practiceState.currentProblem and wraps openProblem to refresh.
 (function () {
@@ -7,6 +9,10 @@
   const drafts = {}; // problemId -> [{ args: {param: text}, expected: text }]
   let result = null; // last answer for the open problem
   let busy = false;
+  let mode = 'hunt'; // or 'review'
+  // Review state for the open problem: the buggy solutions (by position),
+  // which one is on screen, the learner's case and fix, and the answers.
+  let review = null;
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const current = () => (typeof practiceState !== 'undefined' ? practiceState.currentProblem : null);
@@ -52,10 +58,24 @@
     return v === undefined ? '' : (typeof v === 'string' ? v : JSON.stringify(v));
   }
 
+  function modeSwitch() {
+    return `<div class="breakit-modes" role="tablist">
+      <button type="button" class="breakit-mode${mode === 'hunt' ? ' active' : ''}" data-mode="hunt" title="Write tests that catch hidden buggy versions">Hunt bugs</button>
+      <button type="button" class="breakit-mode${mode === 'review' ? ' active' : ''}" data-mode="review" title="Find the bug in a teammate's solution and fix it">Review code</button>
+    </div>`;
+  }
+
+  function wireModes(panel) {
+    panel.querySelectorAll('.breakit-mode').forEach(b => {
+      b.onclick = () => { mode = b.dataset.mode; render(); };
+    });
+  }
+
   function render() {
     const p = current();
     const panel = document.getElementById('problem-breakit');
     if (!panel || !hasBreakIt(p)) return;
+    if (mode === 'review') { renderReview(panel, p); return; }
     const names = paramNames(p);
     const sample = sampleCase(p);
     const cases = draft(p);
@@ -78,6 +98,7 @@
 
     panel.innerHTML = `
       <div class="breakit">
+        ${modeSwitch()}
         <p class="breakit-intro">Some buggy versions of this solution are hiding below. Write test cases that make them fail.
         Type each value as JSON (for example <code>[3, 2, 4]</code>), plus the output a correct solution returns.
         A case only counts if the reference solution agrees with your expected output.</p>
@@ -91,6 +112,7 @@
         ${resultHtml()}
       </div>`;
     wire(panel, p, names, sample);
+    wireModes(panel);
   }
 
   function resultHtml() {
@@ -175,6 +197,162 @@
     busy = false; render();
   }
 
+  // ---- Review code ---------------------------------------------------------
+
+  function newReview(p, index = 0) {
+    return { problemId: p.id, solutions: review?.problemId === p.id ? review.solutions : null, index,
+      case: blankCase(p), caseResult: null, fix: null, fixResult: null, bug: '', bugShown: false, busy: '', error: '' };
+  }
+
+  async function loadSolutions(p) {
+    review = newReview(p);
+    try {
+      const resp = await fetch(`/api/practice/review?problemId=${encodeURIComponent(p.id)}`);
+      if (!resp.ok) throw new Error((await resp.text()).trim() || resp.statusText);
+      review.solutions = (await resp.json()).solutions || [];
+      review.fix = review.solutions[0] || '';
+    } catch (e) {
+      review.solutions = [];
+      review.error = 'Could not load the code to review: ' + e.message;
+    }
+    render();
+  }
+
+  function numbered(code) {
+    return code.replace(/\n+$/, '').split('\n').map((line, i) =>
+      `<span class="breakit-ln">${String(i + 1).padStart(2, ' ')}</span>${esc(line)}`).join('\n');
+  }
+
+  function renderReview(panel, p) {
+    if (!review || review.problemId !== p.id) { review = newReview(p); loadSolutions(p); }
+    if (!review.solutions) {
+      panel.innerHTML = `<div class="breakit">${modeSwitch()}<p class="breakit-intro">Loading…</p></div>`;
+      wireModes(panel);
+      return;
+    }
+    const names = paramNames(p);
+    const sample = sampleCase(p);
+    const n = review.solutions.length;
+    const code = review.solutions[review.index] || '';
+    const cr = review.caseResult;
+    let verdict = '';
+    if (cr && !cr.case.valid) verdict = `<div class="breakit-msg">${esc(cr.case.message)}</div>`;
+    else if (cr && cr.breaks) verdict = `<div class="breakit-msg breakit-msg-ok">Found it: the code ${cr.error ? `fails with ${esc(cr.error)}` : `returns ${esc(JSON.stringify(cr.actual))}`} instead of the right answer. Now say out loud what the bug is, then fix it below.</div>`;
+    else if (cr) verdict = '<div class="breakit-msg">The code gets this input right. Look for a case the code handles differently from what the problem asks: empty, one element, duplicates, the ends of the range.</div>';
+    const fr = review.fixResult;
+    const fixVerdict = !fr ? '' : fr.status === 'Accepted'
+      ? `<div class="breakit-msg breakit-msg-ok">Fixed: all ${fr.total} tests pass.</div>`
+      : `<div class="breakit-msg">${esc(fr.status)}: ${fr.passed} of ${fr.total} tests pass.${(fr.failures || []).length ? `<ul>${fr.failures.slice(0, 4).map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}</div>`;
+
+    panel.innerHTML = `
+      <div class="breakit">
+        ${modeSwitch()}
+        <p class="breakit-intro">A teammate wrote this solution. It looks reasonable and may pass the examples, but it has one bug.
+        Review it like an interviewer would ask you to: find an input it gets wrong, explain the bug, then fix it.</p>
+        <div class="breakit-review-nav">
+          <button class="btn-small ghost" id="review-prev" ${review.index === 0 ? 'disabled' : ''}>Previous</button>
+          <span>Solution ${review.index + 1} of ${n}</span>
+          <button class="btn-small ghost" id="review-next" ${review.index >= n - 1 ? 'disabled' : ''}>Next</button>
+        </div>
+        <pre class="breakit-code"><code>${numbered(code)}</code></pre>
+        <h4 class="breakit-step">1. An input it gets wrong</h4>
+        <div class="breakit-case">
+          ${names.map(nm => `<label class="breakit-field"><span>${esc(nm)}</span>
+            <input type="text" spellcheck="false" data-review-arg="${esc(nm)}" value="${esc(review.case.args[nm] || '')}"
+              placeholder="${esc(placeholder(sample && sample.input[nm]))}"></label>`).join('')}
+          <label class="breakit-field"><span>correct output</span>
+            <input type="text" spellcheck="false" data-review-expected="1" value="${esc(review.case.expected)}"
+              placeholder="${esc(placeholder(sample && sample.expected))}"></label>
+          ${verdict}
+        </div>
+        <div class="breakit-actions">
+          <button class="btn-small primary" id="review-check" ${review.busy ? 'disabled' : ''}>${review.busy === 'case' ? 'Checking...' : 'Does this break it?'}</button>
+        </div>
+        <h4 class="breakit-step">2. Fix it</h4>
+        <textarea class="breakit-fix" id="review-fix" spellcheck="false" rows="${Math.min(24, code.split('\n').length + 2)}">${esc(review.fix ?? code)}</textarea>
+        ${fixVerdict}
+        <div class="breakit-actions">
+          <button class="btn-small primary" id="review-fix-run" ${review.busy ? 'disabled' : ''}>${review.busy === 'fix' ? 'Running tests...' : 'Run every test on my fix'}</button>
+          <button class="btn-small ghost" id="review-reset">Reset the code</button>
+          ${review.bugShown ? '' : review.bug
+            ? '<button class="btn-small" id="review-show-bug">I\'ve explained it: show the bug</button>'
+            : '<button class="btn-small ghost" id="review-giveup">Give up and show the bug</button>'}
+        </div>
+        ${review.bugShown ? `<div class="breakit-result"><h4>The bug</h4><p class="breakit-bug">${esc(review.bug)}</p></div>` : ''}
+        <div class="breakit-error${review.error ? '' : ' hidden'}" id="breakit-error">${esc(review.error)}</div>
+      </div>`;
+    wireModes(panel);
+    wireReview(panel, p, names, sample);
+  }
+
+  function wireReview(panel, p, names, sample) {
+    panel.querySelectorAll('[data-review-arg]').forEach(inp => {
+      inp.oninput = () => { review.case.args[inp.dataset.reviewArg] = inp.value; };
+    });
+    panel.querySelector('[data-review-expected]').oninput = (e) => { review.case.expected = e.target.value; };
+    const fixBox = panel.querySelector('#review-fix');
+    fixBox.oninput = () => { review.fix = fixBox.value; };
+    fixBox.onkeydown = (e) => {
+      // Tab indents instead of leaving the box: this is Python.
+      if (e.key !== 'Tab') return;
+      e.preventDefault();
+      const { selectionStart: a, selectionEnd: b, value } = fixBox;
+      fixBox.value = value.slice(0, a) + '    ' + value.slice(b);
+      fixBox.selectionStart = fixBox.selectionEnd = a + 4;
+      review.fix = fixBox.value;
+    };
+    const go = (i) => { review = { ...newReview(p, i), fix: review.solutions[i] }; render(); };
+    panel.querySelector('#review-prev').onclick = () => go(review.index - 1);
+    panel.querySelector('#review-next').onclick = () => go(review.index + 1);
+    panel.querySelector('#review-reset').onclick = () => { review.fix = review.solutions[review.index]; review.fixResult = null; render(); };
+    panel.querySelector('#review-giveup')?.addEventListener('click', () => send(p, { reveal: true }));
+    panel.querySelector('#review-show-bug')?.addEventListener('click', () => { review.bugShown = true; render(); });
+    panel.querySelector('#review-check').onclick = () => {
+      let c;
+      try {
+        const input = {};
+        names.forEach(nm => { input[nm] = parseValue(review.case.args[nm] || '', sample && sample.input[nm]); });
+        c = { input, expected: parseValue(review.case.expected, sample && sample.expected) };
+      } catch (e) {
+        review.error = `Every field needs a value written as JSON (${e.message}). Strings need quotes unless the problem takes plain text.`;
+        render();
+        return;
+      }
+      send(p, { case: c }, 'case');
+    };
+    panel.querySelector('#review-fix-run').onclick = () => {
+      if (!(review.fix || '').trim()) return;
+      send(p, { fix: review.fix }, 'fix');
+    };
+  }
+
+  async function send(p, body, what = '') {
+    review.busy = what;
+    review.error = '';
+    render();
+    try {
+      const resp = await fetch('/api/practice/review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ problemId: p.id, index: review.index, ...body }),
+      });
+      if (!resp.ok) throw new Error((await resp.text()).trim() || resp.statusText);
+      const data = await resp.json();
+      if (data.case) review.caseResult = data.case;
+      if (data.fix) review.fixResult = data.fix;
+      if (data.fix?.status === 'Accepted' && review.bug) review.bugShown = true;
+      if (data.bug) review.bug = data.bug;
+      // Breaking the code earns the bug's description, but it stays hidden
+      // until the learner has explained it themselves; a passing fix or
+      // giving up shows it straight away.
+      if (data.bug && (body.reveal || data.fix?.status === 'Accepted')) review.bugShown = true;
+    } catch (e) {
+      review.error = 'Could not check that: ' + e.message;
+    }
+    review.busy = '';
+    render();
+  }
+
   // The tab sits after Visualize and is shown only when the problem has mutants.
   function ensureTab() {
     if (document.querySelector('#practice-mode .tab-btn[data-tab="breakit"]')) return;
@@ -184,7 +362,7 @@
     const btn = document.createElement('button');
     btn.className = 'tab-btn hidden';
     btn.dataset.tab = 'breakit';
-    btn.title = 'Write test cases that catch buggy versions of the solution';
+    btn.title = 'Write test cases that catch buggy versions of the solution, or review and fix a buggy one';
     btn.textContent = 'Break it';
     tabs.appendChild(btn);
     const panel = document.createElement('div');
@@ -211,6 +389,7 @@
     if (!btn) return;
     result = null;
     busy = false;
+    review = null;
     btn.classList.toggle('hidden', !hasBreakIt(current()));
     const panel = document.getElementById('problem-breakit');
     if (panel) panel.innerHTML = '';

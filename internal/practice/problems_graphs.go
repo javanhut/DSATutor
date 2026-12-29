@@ -326,6 +326,7 @@ The function returns nothing; the judge reads the modified grid.`,
 			{Input: map[string]interface{}{"rooms": [][]int{{0, -1, 2147483647}}}, Expected: [][]int{{0, -1, 2147483647}}, Hidden: true, Note: "room walled off from every gate keeps 2147483647"},
 			{Input: map[string]interface{}{"rooms": [][]int{{2147483647, 2147483647}, {2147483647, 0}}}, Expected: [][]int{{2, 1}, {1, 0}}, Hidden: true, Note: "one gate in a corner"},
 			{Input: map[string]interface{}{"rooms": [][]int{{0, -1, 2147483647}, {2147483647, -1, 2147483647}, {2147483647, 2147483647, 2147483647}}}, Expected: [][]int{{0, -1, 6}, {1, -1, 5}, {2, 3, 4}}, Hidden: true, Note: "path must go around a wall"},
+			{Input: map[string]interface{}{"rooms": grlLatticeRooms(250, 4)}, Expected: grlLatticeDistances(250, 4), Hidden: true, Timeout: 5000, Note: "250 x 250 open floor with a gate every 4 cells in both directions (3969 gates): one BFS per gate walks all 62500 rooms 3969 times, about 250 million steps, and runs out of time; one BFS seeded with every gate is O(m * n)"},
 		},
 		TimeComplexity:  "O(m * n)",
 		SpaceComplexity: "O(m * n)",
@@ -399,6 +400,7 @@ def wallsAndGates(rooms):
 					TimeComplexity:  "O(g * m * n) for g gates",
 					SpaceComplexity: "O(m * n)",
 					Explanation:     "Each gate runs its own BFS with its own distance table and lowers a room's value whenever it finds a shorter route. Correct, but rooms near several gates are walked once per gate. It shows exactly the repeated work that seeding all gates together removes.",
+					TooSlow:         true,
 				},
 			},
 		},
@@ -428,7 +430,7 @@ Every minute, each fresh orange that is directly above, below, left or right of 
 Return the number of minutes until no fresh orange is left. If some fresh orange can never rot, return -1. If there is no fresh orange at the start, the answer is 0.`,
 		Constraints: []string{
 			"m == grid.length, n == grid[i].length",
-			"1 <= m, n <= 10",
+			"1 <= m, n <= 250",
 			"grid[i][j] is 0, 1 or 2",
 		},
 		Examples: []Example{
@@ -445,6 +447,7 @@ Return the number of minutes until no fresh orange is left. If some fresh orange
 			{Input: map[string]interface{}{"grid": [][]int{{2, 1, 1, 1, 2}}}, Expected: 2, Hidden: true, Note: "two sources rot from both ends at the same time"},
 			{Input: map[string]interface{}{"grid": [][]int{{2, 1}}}, Expected: 1, Hidden: true, Note: "one minute; counting the final empty level gives 2"},
 			{Input: map[string]interface{}{"grid": [][]int{{2, 1, 1}, {1, 1, 1}, {0, 1, 2}}}, Expected: 2, Hidden: true, Note: "sources in opposite corners"},
+			{Input: map[string]interface{}{"grid": grlSnakeOranges(250)}, Expected: grlSnakeMinutes(250), Hidden: true, Timeout: 5000, Note: "250 x 250 grid holding one snake of 31374 oranges with the rot at one end: it takes 31373 minutes, and rescanning all 62500 cells every minute is about 2 billion checks and runs out of time; BFS from the rotten oranges is O(m * n)"},
 		},
 		TimeComplexity:  "O(m * n)",
 		SpaceComplexity: "O(m * n)",
@@ -543,6 +546,7 @@ def orangesRotting(grid):
 					TimeComplexity:  "O((m * n)^2)",
 					SpaceComplexity: "O(m * n)",
 					Explanation:     "Each minute, collect every fresh orange that touches a rotten one, then rot them all together (collecting first is what keeps new rot from spreading in the same minute). Stop when a minute changes nothing. Easy to trust, but every minute rescans the whole grid.",
+					TooSlow:         true,
 				},
 			},
 		},
@@ -583,6 +587,7 @@ Return the coordinates [r, c] of every cell from which water can reach **both** 
 			{Input: map[string]interface{}{"heights": [][]int{{3, 3, 3}, {3, 1, 3}, {3, 3, 3}}}, Expected: [][]int{{0, 0}, {0, 1}, {0, 2}, {1, 0}, {1, 2}, {2, 0}, {2, 1}, {2, 2}}, Hidden: true, Note: "a pit in the middle can't flow out"},
 			{Input: map[string]interface{}{"heights": [][]int{{1, 2, 3}, {8, 9, 4}, {7, 6, 5}}}, Expected: [][]int{{0, 2}, {1, 0}, {1, 1}, {1, 2}, {2, 0}, {2, 1}, {2, 2}}, Hidden: true, Note: "spiral of heights"},
 			{Input: map[string]interface{}{"heights": [][]int{{1, 1, 1}, {1, 5, 1}, {1, 1, 1}}}, Expected: [][]int{{0, 0}, {0, 1}, {0, 2}, {1, 0}, {1, 1}, {1, 2}, {2, 0}, {2, 1}, {2, 2}}, Hidden: true, Note: "a peak in the middle flows to both sides"},
+			{Input: map[string]interface{}{"heights": grlFlat(150, 150, 7)}, Expected: grlAllCells(150, 150), Hidden: true, Timeout: 5000, Note: "150 x 150 flat plateau (every cell drains to both oceans): a downhill search from each of the 22500 cells visits all 22500 cells, about 500 million steps, and runs out of time; two climbs from the ocean edges are O(m * n)"},
 		},
 		TimeComplexity:  "O(m * n)",
 		SpaceComplexity: "O(m * n)",
@@ -673,6 +678,7 @@ Return the coordinates [r, c] of every cell from which water can reach **both** 
 					TimeComplexity:  "O((m * n)^2)",
 					SpaceComplexity: "O(m * n)",
 					Explanation:     "Follows the water directly: from each cell, explore every cell it can flow to and note whether that touches each ocean. It is the definition turned into code, which makes it a good check, but it repeats each slope's search for every cell above it.",
+					TooSlow:         true,
 				},
 			},
 		},
@@ -1522,7 +1528,7 @@ Return true if you can give every variable an integer value so that **all** the 
 Return an edge you can remove so that the remaining n - 1 edges form a tree again. If several edges would work, return the one that appears **last** in edges.`,
 		Constraints: []string{
 			"n == edges.length",
-			"3 <= n <= 1000",
+			"3 <= n <= 5 * 10^4",
 			"edges[i].length == 2, 1 <= a < b <= n",
 			"No repeated edges; the graph is connected",
 		},
@@ -1537,6 +1543,7 @@ Return an edge you can remove so that the remaining n - 1 edges form a tree agai
 			{Input: map[string]interface{}{"edges": [][]int{{1, 2}, {2, 3}, {3, 4}, {4, 1}}}, Expected: []int{4, 1}, Hidden: true, Note: "the very last edge closes the cycle"},
 			{Input: map[string]interface{}{"edges": [][]int{{2, 3}, {1, 2}, {3, 4}, {4, 5}, {5, 3}}}, Expected: []int{5, 3}, Hidden: true, Note: "cycle 3-4-5 that does not use the first edge"},
 			{Input: map[string]interface{}{"edges": [][]int{{3, 4}, {1, 2}, {2, 4}, {3, 5}, {2, 5}}}, Expected: []int{2, 5}, Hidden: true, Note: "long cycle 2-4-3-5"},
+			{Input: map[string]interface{}{"edges": grlRedundantEdges(50000)}, Expected: []int{1, 3}, Hidden: true, Timeout: 5000, Note: "50000 edges: the triangle 1-2-3 comes first and a tree hangs off it, so the answer [1,3] is the third edge. Removing edges from the last one back means about 50000 rebuild-and-search checks of 50000 edges each, about 2.5 billion steps, and runs out of time; union-find is O(n * α(n))"},
 		},
 		TimeComplexity:  "O(n * α(n))",
 		SpaceComplexity: "O(n)",
@@ -1625,6 +1632,7 @@ Return an edge you can remove so that the remaining n - 1 edges form a tree agai
 					TimeComplexity:  "O(n^2)",
 					SpaceComplexity: "O(n)",
 					Explanation:     "Straight from the definition: for each edge from last to first, drop it, flood from node 1 and check that all n nodes are reached. The first edge that passes is the answer. It is independent of union-find, which makes it a good check, but it rebuilds the graph for each candidate.",
+					TooSlow:         true,
 				},
 			},
 		},
@@ -1775,7 +1783,7 @@ Return true if all n nodes together form **exactly one valid binary tree**, and 
 The nodes carry no values; only the shape matters. A single node with no children is a valid tree.`,
 		Constraints: []string{
 			"n == leftChild.length == rightChild.length",
-			"1 <= n <= 10^4",
+			"1 <= n <= 5 * 10^4",
 			"-1 <= leftChild[i], rightChild[i] <= n - 1",
 		},
 		Examples: []Example{
@@ -1792,6 +1800,7 @@ The nodes carry no values; only the shape matters. A single node with no childre
 			{Input: map[string]interface{}{"n": 2, "leftChild": []int{1, -1}, "rightChild": []int{1, -1}}, Expected: false, Hidden: true, Note: "node 1 is both the left and the right child of node 0"},
 			{Input: map[string]interface{}{"n": 4, "leftChild": []int{3, -1, 1, -1}, "rightChild": []int{-1, -1, 0, -1}}, Expected: true, Hidden: true, Note: "the root is node 2, not node 0"},
 			{Input: map[string]interface{}{"n": 6, "leftChild": []int{1, 3, 5, -1, -1, -1}, "rightChild": []int{2, 4, -1, -1, -1, -1}}, Expected: true, Hidden: true, Note: "a larger valid tree"},
+			{Input: map[string]interface{}{"n": 50000, "leftChild": grlChainChildren(50000, 0), "rightChild": grlChainChildren(50000, 1)}, Expected: true, Hidden: true, Timeout: 5000, Note: "50000 nodes in one long chain rooted at node 49999 (each node's child is the node below it, alternating left and right): trying every node as the root walks every node's whole subtree, about 1.25 billion steps, before reaching the real root, and runs out of time; counting parents is O(n)"},
 		},
 		TimeComplexity:  "O(n)",
 		SpaceComplexity: "O(n)",
@@ -1881,6 +1890,7 @@ The nodes carry no values; only the shape matters. A single node with no childre
 					TimeComplexity:  "O(n^2)",
 					SpaceComplexity: "O(n)",
 					Explanation:     "Straight from the definition: a tree rooted at r is reached from r with every node met exactly once. For each candidate root, walk the child links and fail on any repeat. It needs no in-degree reasoning, which makes it a good cross-check, but it repeats a full traversal for up to n candidate roots.",
+					TooSlow:         true,
 				},
 			},
 		},
@@ -1905,8 +1915,8 @@ An **island** is a group of land cells joined by up, down, left or right steps (
 
 After each step, record the number of islands on the map. Return the list of these counts, one per position, in order. A position may repeat: turning a cell that is already land into land changes nothing, but its count is still recorded.`,
 		Constraints: []string{
-			"1 <= m, n <= 10^4 and 1 <= m * n <= 10^4",
-			"1 <= positions.length <= 10^4",
+			"1 <= m, n <= 3 * 10^4 and 1 <= m * n <= 3 * 10^4",
+			"1 <= positions.length <= 3 * 10^4",
 			"positions[i] == [r, c] with 0 <= r < m and 0 <= c < n",
 		},
 		Examples: []Example{
@@ -1922,6 +1932,7 @@ After each step, record the number of islands on the map. Return the list of the
 			{Input: map[string]interface{}{"m": 3, "n": 3, "positions": [][]int{{0, 0}, {1, 1}, {2, 2}, {0, 2}, {2, 0}}}, Expected: []int{1, 2, 3, 4, 5}, Hidden: true, Note: "diagonal cells do not join"},
 			{Input: map[string]interface{}{"m": 2, "n": 3, "positions": [][]int{{0, 2}, {1, 0}, {0, 1}, {1, 1}}}, Expected: []int{1, 2, 2, 1}, Hidden: true, Note: "not square: a cell id of r * m + c would make (0,2) and (1,0) collide"},
 			{Input: map[string]interface{}{"m": 1, "n": 5, "positions": [][]int{{0, 0}, {0, 4}, {0, 2}, {0, 1}, {0, 3}}}, Expected: []int{1, 2, 3, 2, 1}, Hidden: true, Note: "one row: islands appear, then merge from the left and the right"},
+			{Input: map[string]interface{}{"m": 150, "n": 200, "positions": grlCheckerPositions(150, 200)}, Expected: grlIslandCounts(150, 200, grlCheckerPositions(150, 200)), Hidden: true, Timeout: 5000, Note: "150 x 200 map, 30000 positions (every black square of a checkerboard, then every white one): recounting after each step floods all the land so far, about 450 million cell visits, and runs out of time; union-find is near O(1) per step"},
 		},
 		TimeComplexity:  "O(m * n + k * α(m * n))",
 		SpaceComplexity: "O(m * n)",
@@ -1995,7 +2006,7 @@ After each step, record the number of islands on the map. Return the list of the
         answer.append(islands)
     return answer`,
 			Explanation: "This is Number of Islands asked after every change, and it builds on Number of Connected Components: there, union-find counted components as edges arrived one by one, and here edges arrive whenever a new land cell appears next to old land. Each step adds one island and then performs at most four unions, each of which lowers the count by one. Because the structure is kept between steps, no work is repeated, which is exactly what flooding cannot offer.",
-			BruteForce:  "After every position, run Number of Islands from scratch over the land so far (the alternative below). With k positions on an m x n map that is O(k * m * n): up to 10^8 cell visits for the largest inputs. The waste is re-flooding every island that the new cell did not even touch.",
+			BruteForce:  "After every position, run Number of Islands from scratch over the land so far (the alternative below). With k positions on an m x n map that is O(k * m * n): close to 10^9 cell visits for the largest inputs. The waste is re-flooding every island that the new cell did not even touch.",
 			KeyInsight:  "Adding one land cell only affects the islands of its four neighbours. Union-find keeps the islands between steps, so each step costs four near-constant find and union operations instead of a full rescan.",
 			WhyItWorks:  "Invariant: after each step, the land cells are exactly the keys of parent, two land cells share a root exactly when they are on the same island, and islands equals the number of distinct roots. A new cell arrives as its own root, so the count rises by one and the invariant holds. Each land neighbour is on some island; if its root differs from the new cell's current root, union merges those two islands, which the new cell now joins, and the count falls by one. If the roots are equal, those islands were already merged (for example through an earlier neighbour in this same step), so nothing changes. Islands can only merge as land is added, never split, so union-find never needs to undo anything. Repeated positions are detected by the parent lookup and change nothing. Cell ids r * n + c are distinct because 0 <= c < n.",
 			CommonMistakes: []string{
@@ -2039,6 +2050,7 @@ After each step, record the number of islands on the map. Return the list of the
 					TimeComplexity:  "O(k * min(k, m * n))",
 					SpaceComplexity: "O(min(k, m * n))",
 					Explanation:     "Keep the set of land cells and, after each position, count its components with the Number of Islands flood. Only land cells are visited, so each step costs time proportional to the land so far, but every island is re-flooded at every step even when the new cell is far away.",
+					TooSlow:         true,
 				},
 			},
 		},
@@ -2063,7 +2075,7 @@ Return the number of words in the **shortest** ladder, counting both ends. If no
 		Constraints: []string{
 			"1 <= beginWord.length <= 10",
 			"endWord.length == beginWord.length",
-			"1 <= wordList.length <= 5000",
+			"1 <= wordList.length <= 2 * 10^4",
 			"wordList[i].length == beginWord.length",
 			"All words are lowercase English letters; beginWord != endWord; words in wordList are distinct",
 		},
@@ -2079,6 +2091,7 @@ Return the number of words in the **shortest** ladder, counting both ends. If no
 			{Input: map[string]interface{}{"beginWord": "hot", "endWord": "dog", "wordList": []string{"hot", "dog", "dot"}}, Expected: 3, Hidden: true, Note: "one stepping stone"},
 			{Input: map[string]interface{}{"beginWord": "red", "endWord": "tax", "wordList": []string{"ted", "tex", "red", "tax", "tad", "den", "rex", "pee"}}, Expected: 4, Hidden: true, Note: "several shortest ladders of the same length"},
 			{Input: map[string]interface{}{"beginWord": "lost", "endWord": "miss", "wordList": []string{"most", "mist", "miss", "lost", "fist", "fish"}}, Expected: 4, Hidden: true, Note: "four-letter words"},
+			{Input: map[string]interface{}{"beginWord": grlLadderWord(0), "endWord": grlLadderWord(20000), "wordList": grlLadderWords(20000)}, Expected: 20001, Hidden: true, Timeout: 5000, Note: "20000 ten-letter words forming one long ladder, each word one letter away only from the words before and after it: comparing every popped word with every unvisited word is about 200 million comparisons and runs out of time; the wildcard-pattern buckets are O(N * L^2)"},
 		},
 		TimeComplexity:  "O(N * L^2)",
 		SpaceComplexity: "O(N * L^2)",
@@ -2135,7 +2148,7 @@ def ladderLength(beginWord, endWord, wordList):
                     queue.append((nxt, length + 1))
     return 0`,
 			Explanation: "Every earlier BFS in this ladder had its graph handed to it (a grid or an edge list). Here you build the graph yourself: words are nodes and one-letter changes are edges. BFS from beginWord then finds the shortest ladder. A dictionary from wildcard patterns to words turns 'find all neighbours' from a scan of the whole list into a few dictionary lookups.",
-			BruteForce:  "BFS where each step compares the current word with every unvisited word to see whether they differ in exactly one letter (the alternative below). That costs O(N * L) per word, O(N^2 * L) in total: 5000 words of length 10 means about 250 million character comparisons. Trying all 26 letters at each position (26 * L candidates, each a set lookup of cost L) is the other common approach and is fine too.",
+			BruteForce:  "BFS where each step compares the current word with every unvisited word to see whether they differ in exactly one letter (the alternative below). That costs O(N * L) per word, O(N^2 * L) in total: 20000 words of length 10 means about 4 billion character comparisons. Trying all 26 letters at each position (26 * L candidates, each a set lookup of cost L) is the other common approach and is fine too.",
 			KeyInsight:  "Two words are one letter apart exactly when they match the same wildcard pattern, such as \"h*t\". Bucketing words by their L patterns lets each word find its neighbours by looking up L buckets instead of scanning the list.",
 			WhyItWorks:  "BFS on an unweighted graph visits nodes in order of their distance from the start, so the first time endWord is popped, length is the fewest words in any ladder. Words are marked seen when queued, so each word is queued once, at its shortest distance. Neighbours are complete and correct: if two words differ only at position i, they produce the same pattern for i and are in the same bucket; if they share a bucket for position i, they agree everywhere except position i, and since the words are distinct they differ there. Building the buckets creates N * L patterns, each of length L, so O(N * L^2). The BFS builds each queued word's L patterns once (again O(N * L^2)), and each word enters the queue only once.",
 			CommonMistakes: []string{
@@ -2179,6 +2192,7 @@ def ladderLength(beginWord, endWord, wordList):
 					TimeComplexity:  "O(N^2 * L)",
 					SpaceComplexity: "O(N)",
 					Explanation:     "Same BFS, but neighbours are found by testing each remaining word letter by letter. Removing a word from the unvisited set when it is queued plays the role of the seen set. Simple and clearly correct, but each step scans the whole list.",
+					TooSlow:         true,
 				},
 			},
 		},
@@ -2191,4 +2205,215 @@ def ladderLength(beginWord, endWord, wordList):
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, GraphsProblems...)
+}
+
+// grlLatticeRooms is a size x size floor with no walls and a gate on every
+// cell whose row and column are both multiples of step.
+func grlLatticeRooms(size, step int) [][]int {
+	rooms := make([][]int, size)
+	for r := range rooms {
+		rooms[r] = make([]int, size)
+		for c := range rooms[r] {
+			rooms[r][c] = 2147483647
+			if r%step == 0 && c%step == 0 {
+				rooms[r][c] = 0
+			}
+		}
+	}
+	return rooms
+}
+
+// grlLatticeDistances is the answer for grlLatticeRooms: with no walls the
+// nearest gate is the nearest gate row plus the nearest gate column away.
+func grlLatticeDistances(size, step int) [][]int {
+	last := (size - 1) / step * step // the last gate row (and column)
+	near := func(x int) int {
+		d := x % step
+		if x+step-d <= last && step-d < d {
+			d = step - d
+		}
+		return d
+	}
+	out := make([][]int, size)
+	for r := range out {
+		out[r] = make([]int, size)
+		for c := range out[r] {
+			out[r][c] = near(r) + near(c)
+		}
+	}
+	return out
+}
+
+// grlSnakeOranges is a size x size grid (size even) holding a single snake of
+// oranges: the even rows are full, and each odd row has one orange linking the
+// rows above and below, at alternating ends. The top-left orange is rotten.
+func grlSnakeOranges(size int) [][]int {
+	grid := make([][]int, size)
+	for r := range grid {
+		grid[r] = make([]int, size)
+		switch {
+		case r%2 == 0:
+			for c := range grid[r] {
+				grid[r][c] = 1
+			}
+		case r < size-1 && (r/2)%2 == 0:
+			grid[r][size-1] = 1
+		case r < size-1:
+			grid[r][0] = 1
+		}
+	}
+	grid[0][0] = 2
+	return grid
+}
+
+// grlSnakeMinutes is the answer for grlSnakeOranges: the snake is one path
+// with the rot at its end, so each fresh orange rots one minute after the one
+// before it and the count of fresh oranges is the number of minutes.
+func grlSnakeMinutes(size int) int {
+	fresh := 0
+	for _, row := range grlSnakeOranges(size) {
+		for _, v := range row {
+			if v == 1 {
+				fresh++
+			}
+		}
+	}
+	return fresh
+}
+
+// grlFlat is a rows x cols grid where every cell has the same height.
+func grlFlat(rows, cols, height int) [][]int {
+	grid := make([][]int, rows)
+	for r := range grid {
+		grid[r] = make([]int, cols)
+		for c := range grid[r] {
+			grid[r][c] = height
+		}
+	}
+	return grid
+}
+
+// grlAllCells is every [r, c] of a rows x cols grid.
+func grlAllCells(rows, cols int) [][]int {
+	cells := make([][]int, 0, rows*cols)
+	for r := 0; r < rows; r++ {
+		for c := 0; c < cols; c++ {
+			cells = append(cells, []int{r, c})
+		}
+	}
+	return cells
+}
+
+// grlRedundantEdges is n edges on nodes 1..n: the triangle 1-2-3 first, then
+// a tree edge [i / 2, i] for every other node. The only cycle is the triangle
+// and its last edge in the list is [1, 3].
+func grlRedundantEdges(n int) [][]int {
+	edges := [][]int{{1, 2}, {2, 3}, {1, 3}}
+	for i := 4; i <= n; i++ {
+		edges = append(edges, []int{i / 2, i})
+	}
+	return edges
+}
+
+// grlChainChildren is one side's child array for a chain of n nodes where
+// node i's only child is i - 1: the left child when i is even (side 0), the
+// right child when i is odd (side 1). Node n - 1 is the root.
+func grlChainChildren(n, side int) []int {
+	children := make([]int, n)
+	for i := range children {
+		children[i] = -1
+		if i > 0 && i%2 == side {
+			children[i] = i - 1
+		}
+	}
+	return children
+}
+
+// grlCheckerPositions is every cell of an m x n map, the cells with r + c
+// even first (row by row), then the rest.
+func grlCheckerPositions(m, n int) [][]int {
+	positions := make([][]int, 0, m*n)
+	for parity := 0; parity < 2; parity++ {
+		for r := 0; r < m; r++ {
+			for c := 0; c < n; c++ {
+				if (r+c)%2 == parity {
+					positions = append(positions, []int{r, c})
+				}
+			}
+		}
+	}
+	return positions
+}
+
+// grlIslandCounts is the island count after each position, by union-find.
+func grlIslandCounts(m, n int, positions [][]int) []int {
+	parent := make([]int, m*n)
+	for i := range parent {
+		parent[i] = -1 // water
+	}
+	find := func(x int) int {
+		for parent[x] != x {
+			parent[x] = parent[parent[x]]
+			x = parent[x]
+		}
+		return x
+	}
+	islands := 0
+	out := make([]int, 0, len(positions))
+	for _, p := range positions {
+		r, c := p[0], p[1]
+		cell := r*n + c
+		if parent[cell] == -1 {
+			parent[cell] = cell
+			islands++
+			for _, d := range [][2]int{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+				nr, nc := r+d[0], c+d[1]
+				if nr < 0 || nr >= m || nc < 0 || nc >= n || parent[nr*n+nc] == -1 {
+					continue
+				}
+				if a, b := find(cell), find(nr*n+nc); a != b {
+					parent[a] = b
+					islands--
+				}
+			}
+		}
+		out = append(out, islands)
+	}
+	return out
+}
+
+// grlGray5 is the i-th word of a 5-letter reflected base-26 counter: each
+// letter runs a..z then z..a depending on the parity of the letter before it,
+// so consecutive words differ in exactly one letter and none repeats.
+func grlGray5(i int) string {
+	var d [5]int
+	for p := 4; p >= 0; p-- {
+		d[p] = i % 26
+		i /= 26
+	}
+	word := make([]byte, 5)
+	for p, v := range d {
+		if p > 0 && d[p-1]%2 == 1 {
+			v = 25 - v
+		}
+		word[p] = byte('a' + v)
+	}
+	return string(word)
+}
+
+// grlLadderWord is word t of a ladder with no shortcuts: two 5-letter counters
+// that take turns to step. Words t and t + 1 differ in one letter; words two
+// or more steps apart differ in both halves, so they are never neighbours.
+func grlLadderWord(t int) string {
+	return grlGray5((t+1)/2) + grlGray5(t/2)
+}
+
+// grlLadderWords is ladder words 1..n; from word 0 the shortest sequence to
+// word n is the whole ladder, n + 1 words.
+func grlLadderWords(n int) []string {
+	words := make([]string, n)
+	for i := range words {
+		words[i] = grlLadderWord(i + 1)
+	}
+	return words
 }

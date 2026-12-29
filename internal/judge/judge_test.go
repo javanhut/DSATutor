@@ -25,18 +25,38 @@ func TestReferenceSolutions(t *testing.T) {
 		p := p
 		t.Run(p.Category+"/"+p.ID, func(t *testing.T) {
 			t.Parallel()
-			codes := []struct{ name, code string }{{"solution", p.Solution.Code}}
+			type code struct {
+				name, code string
+				tooSlow    bool
+			}
+			codes := []code{{"solution", p.Solution.Code, false}}
 			for _, alt := range p.Solution.Alternatives {
 				if strings.TrimSpace(alt.Code) != "" {
-					codes = append(codes, struct{ name, code string }{"alternative " + alt.Name, alt.Code})
+					codes = append(codes, code{"alternative " + alt.Name, alt.Code, alt.TooSlow})
 				}
 			}
 			for _, c := range codes {
+				// A TooSlow alternative must be right on every untimed case
+				// and be stopped by at least one timed case, so each stress
+				// case is proven to reject the approach it exists for.
+				stopped := false
 				for i := range p.TestCases {
 					tc := &p.TestCases[i]
-					res, err := Run(p, c.code, tc, Options{})
+					res, err := runCase(p, c.code, tc, c.tooSlow && tc.Timeout > 0)
 					if err != nil {
 						t.Fatalf("%s, case %d: %v", c.name, i+1, err)
+					}
+					// An alternative may show the shortcut the problem bans
+					// (math.isqrt); Harness.Forbid rejecting it is the point.
+					if c.name != "solution" && strings.HasPrefix(res.Error, "RuleError:") {
+						break
+					}
+					if c.tooSlow && tc.Timeout > 0 {
+						if !res.Passed && res.Error == "" {
+							t.Errorf("%s gives a wrong answer on timed case %d (%s): expected %v, got %v", c.name, i+1, tc.Note, jsonish(tc.Expected), jsonish(res.Actual))
+						}
+						stopped = stopped || !res.Passed
+						continue
 					}
 					if !res.Passed {
 						msg := fmt.Sprintf("%s fails case %d (%s): expected %v, got %v", c.name, i+1, tc.Note, jsonish(tc.Expected), jsonish(res.Actual))
@@ -52,9 +72,25 @@ func TestReferenceSolutions(t *testing.T) {
 						t.Error(msg)
 					}
 				}
+				if c.tooSlow && !stopped {
+					t.Errorf("%s is marked TooSlow but passes every timed case: add or enlarge a timed case until it runs out of time", c.name)
+				}
 			}
 		})
 	}
+}
+
+// slowRuns caps how many TooSlow alternatives run their timed cases at once.
+// Each one spins a CPU until the limit kills it; dozens together starve the
+// parallel subtests, so correct code on tiny cases starts timing out.
+var slowRuns = make(chan struct{}, 2)
+
+func runCase(p *practice.Problem, code string, tc *practice.TestCase, hog bool) (*Result, error) {
+	if hog {
+		slowRuns <- struct{}{}
+		defer func() { <-slowRuns }()
+	}
+	return Run(p, code, tc, Options{})
 }
 
 // TestJudgeRejectsWrongAnswers makes sure the comparison isn't so loose that

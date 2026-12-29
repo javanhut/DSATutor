@@ -20,6 +20,8 @@
   <link rel="stylesheet" href="/static/behavioral.css">
   <link rel="stylesheet" href="/static/trace-drills.css">
   <link rel="stylesheet" href="/static/breakit.css">
+  <link rel="stylesheet" href="/static/reason.css">
+  <link rel="stylesheet" href="/static/games.css">
   <!-- CodeMirror 5 - stable, no ES module conflicts -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css" integrity="sha384-phfEUVAmRZV1Pzn/Xgxc3NH6zPMDuer0wHU9jRQKhNBBLyV4MP1gaBY1sxfxxPRT" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/hint/show-hint.css" integrity="sha384-kRjsHewXHC/tDWR5ARIYrr4L9IxbrrwQK6SDeJhyeC1zxtq7P9RYvyBp/H8lah6U" crossorigin="anonymous">
@@ -43,14 +45,19 @@
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
         <a class="wordmark" href="/">DSA Tutor</a>
+        <button id="course-menu" aria-expanded="false" aria-controls="chapters course-tools">Chapters &amp; tools</button>
         <p class="sidebar-tagline">Data structures and algorithms, one pattern at a time</p>
       </div>
       <div class="sidebar-label">Chapters</div>
       <nav class="sidebar-nav" id="chapters" aria-label="Chapters"></nav>
-      <div class="sidebar-footer">
+      <div class="sidebar-footer" id="course-tools">
         <button id="practice-toggle" class="sidebar-btn" title="Practice problems">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>
           <span class="btn-text">Practice</span>
+        </button>
+        <button id="reason-toggle" class="sidebar-btn" title="Practise choosing an approach for a problem you don't recognise">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 12h4l6-6"/><path d="m11 12 6 6"/></svg>
+          <span class="btn-text">Reason it out</span>
         </button>
         <button id="sandbox-toggle" class="sidebar-btn" title="Run your own code">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg>
@@ -86,8 +93,8 @@
       <div id="detail-empty" class="home">
         <header class="home-hero">
           <p class="eyebrow">A course in data structures &amp; algorithms</p>
-          <h1>Watch the code run, then solve it yourself.</h1>
-          <p class="home-lede">Every chapter explains why a pattern works, lets you step through it line by line with the variables in view, and ends with problems checked against hidden tests.</p>
+          <h1>Play the idea, then solve it yourself.</h1>
+          <p class="home-lede">Every chapter is a set of short games: make the algorithm's moves yourself, see why the wrong ones fail, then solve real problems checked against hidden tests.</p>
           <div class="home-actions">
             <button id="home-start" class="primary">Start with chapter 1</button>
             <button id="home-practice">Browse practice problems</button>
@@ -123,18 +130,18 @@
         <ol class="home-steps">
           <li>
             <span class="step-index">01</span>
-            <h2>Read</h2>
-            <p>Each chapter opens with the idea, why it works, and the mistakes people usually make with it.</p>
+            <h2>Play</h2>
+            <p>Each level is one idea and takes about a minute. A wrong move shows you what it would have broken.</p>
           </li>
           <li>
             <span class="step-index">02</span>
-            <h2>Step through</h2>
-            <p>Play an algorithm forward or back. The current line, the variables and the data structure move together.</p>
+            <h2>Forge the code</h2>
+            <p>Rebuild the same moves as Python, one missing line at a time.</p>
           </li>
           <li>
             <span class="step-index">03</span>
-            <h2>Check</h2>
-            <p>Worked examples reveal one subgoal at a time, then fill-in-the-blank code and recall questions test what stuck.</p>
+            <h2>Beat the boss</h2>
+            <p>A quick round from memory. The full write-up and animations wait under Notes if you want them.</p>
           </li>
           <li>
             <span class="step-index">04</span>
@@ -151,6 +158,7 @@
       </div>
 
       <!-- Sandbox Mode -->
+      <div id="reason-mode" class="hidden"></div>
       <div id="teachme-mode" class="hidden"></div>
       <div id="behavioral-mode" class="hidden"></div>
 
@@ -500,7 +508,7 @@
         <header class="content-header">
           <div class="header-info">
             <span class="chapter-badge" id="detail-slug"></span>
-            <h1 id="detail-title"></h1>
+            <h1 id="detail-title" tabindex="-1"></h1>
           </div>
           <div class="header-controls">
             <div class="control-group">
@@ -518,7 +526,19 @@
         </header>
 
         <!-- Chapter Content - Tutorial-First Layout -->
-        <div class="chapter-content">
+        <div class="chapter-content" data-tab="play">
+          <div id="lesson-tabs" class="lesson-tabs" role="tablist" aria-label="Lesson views">
+            <button type="button" role="tab" data-tab="play">Play</button>
+            <button type="button" role="tab" data-tab="practice">Practice</button>
+            <button type="button" role="tab" data-tab="notes">Notes</button>
+          </div>
+          <section id="lesson-game" class="lesson-game" aria-label="Lesson games"></section>
+          <nav class="lesson-nav" aria-label="Lesson sections">
+            <label for="lesson-jump">In this lesson</label>
+            <select id="lesson-jump"></select>
+            <button id="section-prev" aria-label="Previous section" title="Previous section">↑</button>
+            <button id="section-next" aria-label="Next section" title="Next section">↓</button>
+          </nav>
           <!-- Topic-specific full page content (hidden by default) -->
           <div id="topic-full-page" class="topic-full-page hidden">
             <!-- Full-page topic content rendered here by specific visualizers -->
@@ -711,6 +731,28 @@
   <script src="/static/trace-drills.js"></script>
   <script src="/static/learn.js"></script>
   <script src="/static/app.js"></script>
+  <script src="/static/games.js"></script>
+  <script src="/static/game-ch01.js"></script>
+  <script src="/static/game-ch02.js"></script>
+  <script src="/static/game-ch03.js"></script>
+  <script src="/static/game-ch04.js"></script>
+  <script src="/static/game-ch05.js"></script>
+  <script src="/static/game-ch06.js"></script>
+  <script src="/static/game-ch07.js"></script>
+  <script src="/static/game-ch08.js"></script>
+  <script src="/static/game-ch09.js"></script>
+  <script src="/static/game-ch10.js"></script>
+  <script src="/static/game-ch11.js"></script>
+  <script src="/static/game-ch12.js"></script>
+  <script src="/static/game-ch13.js"></script>
+  <script src="/static/game-ch14.js"></script>
+  <script src="/static/game-ch15.js"></script>
+  <script src="/static/game-ch16.js"></script>
+  <script src="/static/game-ch17.js"></script>
+  <script src="/static/game-ch18.js"></script>
+  <script src="/static/game-ch19.js"></script>
+  <script src="/static/game-ch20.js"></script>
+  <script src="/static/game-ch21.js"></script>
   <script src="/static/breakit.js"></script>
   <script src="/static/anim-intervals.js"></script>
   <script src="/static/anim-decision-tree.js"></script>
@@ -723,6 +765,8 @@
   <script src="/static/interview.js"></script>
   <script src="/static/teachme.js"></script>
   <script src="/static/behavioral.js"></script>
+  <script src="/static/reason-games.js"></script>
+  <script src="/static/reason.js"></script>
   <script src="/static/shell.js"></script>
 </body>
 </html>

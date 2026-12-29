@@ -1,5 +1,7 @@
 package practice
 
+import "sort"
+
 // TriesDrills are the trie foundations: build the node structure, learn what
 // the end-of-word flag buys, store counts on nodes, then list, delete and
 // compare words, before the tries ladder (Implement Trie, Add and Search
@@ -21,7 +23,7 @@ var TriesDrills = []*Problem{
 		Constraints: []string{
 			"0 <= word.length <= 50 (an empty word creates no nodes)",
 			"word consists of lowercase English letters",
-			"At most 1000 calls to insert and countNodes",
+			"At most 10^4 calls to insert and countNodes",
 		},
 		Examples: []Example{
 			{Input: "[\"Trie\",\"insert\",\"countNodes\",\"insert\",\"countNodes\",\"insert\",\"countNodes\"]\n[[],[\"cat\"],[],[\"car\"],[],[\"cat\"],[]]", Output: "[null,null,3,null,4,null,4]", Explanation: "cat creates c, a, t (3 nodes). car reuses c and a and adds r (4). Inserting cat again follows existing nodes and adds nothing (still 4)."},
@@ -35,6 +37,7 @@ var TriesDrills = []*Problem{
 			{Input: map[string]interface{}{"operations": []string{"Trie", "insert", "countNodes", "insert", "insert", "insert", "countNodes"}, "values": [][]string{{}, {""}, {}, {"a"}, {"a"}, {"a"}, {}}}, Expected: []interface{}{nil, nil, 0, nil, nil, nil, 1}, Hidden: true, Note: "the empty word and repeated one-letter words"},
 			{Input: map[string]interface{}{"operations": []string{"Trie", "insert", "insert", "insert", "insert", "insert", "countNodes"}, "values": [][]string{{}, {"interview"}, {"internet"}, {"interval"}, {"into"}, {"in"}, {}}}, Expected: []interface{}{nil, nil, nil, nil, nil, nil, 15}, Hidden: true, Note: "a longer shared prefix with several branches off it"},
 			{Input: map[string]interface{}{"operations": []string{"Trie", "insert", "insert", "insert", "insert", "countNodes"}, "values": [][]string{{}, {"abc"}, {"abd"}, {"abe"}, {"acd"}, {}}}, Expected: []interface{}{nil, nil, nil, nil, nil, 7}, Hidden: true, Note: "shared nodes must keep earlier children when a new word walks through them"},
+			{Input: trieDrillTLCountInput(5000, false), Expected: trieDrillTLCountExpected(5000, false), Hidden: true, Timeout: 5000, Note: "5000 words of 50 letters (about 240000 nodes), then 4999 countNodes calls: walking the whole trie per call is about 1.2 * 10^9 node visits and runs out of time; a counter kept by insert answers each call in O(1)"},
 		},
 		TimeComplexity:  "O(L) per insert, O(1) per countNodes",
 		SpaceComplexity: "O(total letters inserted)",
@@ -65,7 +68,7 @@ var TriesDrills = []*Problem{
 				{Title: "Step down", Explanation: "Move to the child for this letter, whether it was just created or already there, then handle the next letter.", CodeSnippet: "node = node.children[ch]", LineStart: 17, LineEnd: 17},
 			},
 			Alternatives: []AltSolution{
-				{Name: "Count by walking the whole trie", Code: "class TrieNode:\n    def __init__(self):\n        self.children = {}\n\n\nclass Trie:\n    def __init__(self):\n        self.root = TrieNode()\n\n    def insert(self, word):\n        node = self.root\n        for ch in word:\n            if ch not in node.children:\n                node.children[ch] = TrieNode()\n            node = node.children[ch]\n\n    def countNodes(self):\n        stack = [self.root]\n        total = -1                      # the root is not counted\n        while stack:\n            node = stack.pop()\n            total += 1\n            stack.extend(node.children.values())\n        return total", TimeComplexity: "O(L) per insert, O(nodes) per countNodes", SpaceComplexity: "O(nodes)", Explanation: "Instead of keeping a counter, visit every node with a stack and count them. It is slower per call, but it checks the structure itself rather than a number you maintain, which is a good way to debug a trie."},
+				{Name: "Count by walking the whole trie", Code: "class TrieNode:\n    def __init__(self):\n        self.children = {}\n\n\nclass Trie:\n    def __init__(self):\n        self.root = TrieNode()\n\n    def insert(self, word):\n        node = self.root\n        for ch in word:\n            if ch not in node.children:\n                node.children[ch] = TrieNode()\n            node = node.children[ch]\n\n    def countNodes(self):\n        stack = [self.root]\n        total = -1                      # the root is not counted\n        while stack:\n            node = stack.pop()\n            total += 1\n            stack.extend(node.children.values())\n        return total", TooSlow: true, TimeComplexity: "O(L) per insert, O(nodes) per countNodes", SpaceComplexity: "O(nodes)", Explanation: "Instead of keeping a counter, visit every node with a stack and count them. It is slower per call, but it checks the structure itself rather than a number you maintain, which is a good way to debug a trie."},
 			},
 		},
 		SelfCheck: []SelfCheck{
@@ -157,7 +160,7 @@ var TriesDrills = []*Problem{
 			"1 <= word.length, prefix.length <= 50",
 			"word and prefix consist only of lowercase English letters",
 			"erase is only called for a word with at least one stored copy",
-			"At most 3 * 10^4 calls in total",
+			"At most 10^5 calls in total",
 		},
 		Examples: []Example{
 			{Input: "[\"Trie\",\"insert\",\"insert\",\"countWordsEqualTo\",\"countWordsStartingWith\",\"erase\",\"countWordsEqualTo\",\"countWordsStartingWith\",\"erase\",\"countWordsStartingWith\"]\n[[],[\"apple\"],[\"apple\"],[\"apple\"],[\"app\"],[\"apple\"],[\"apple\"],[\"apple\"],[\"apple\"],[\"app\"]]", Output: "[null,null,null,2,2,null,1,1,null,0]", Explanation: "Two copies of apple are stored, so the equal count is 2 and every one of them starts with app. Each erase removes one copy: the counts drop to 1, and finally nothing starts with app."},
@@ -171,6 +174,7 @@ var TriesDrills = []*Problem{
 			{Input: map[string]interface{}{"operations": []string{"Trie", "insert", "erase", "countWordsEqualTo", "countWordsStartingWith", "insert", "countWordsEqualTo"}, "values": [][]string{{}, {"x"}, {"x"}, {"x"}, {"x"}, {"x"}, {"x"}}}, Expected: []interface{}{nil, nil, nil, 0, 0, nil, 1}, Hidden: true, Note: "erase down to zero, then insert again"},
 			{Input: map[string]interface{}{"operations": []string{"Trie", "insert", "insert", "insert", "erase", "countWordsStartingWith", "countWordsStartingWith", "countWordsStartingWith", "countWordsEqualTo"}, "values": [][]string{{}, {"tree"}, {"trie"}, {"trip"}, {"trie"}, {"tri"}, {"tr"}, {"trie"}, {"tree"}}}, Expected: []interface{}{nil, nil, nil, nil, nil, 1, 2, 0, 1}, Hidden: true, Note: "erase must lower the count on every node along the path, not just the last"},
 			{Input: map[string]interface{}{"operations": []string{"Trie", "insert", "insert", "insert", "erase", "countWordsEqualTo", "countWordsStartingWith", "countWordsEqualTo", "countWordsStartingWith"}, "values": [][]string{{}, {"a"}, {"a"}, {"a"}, {"a"}, {"a"}, {"a"}, {"aa"}, {"aa"}}}, Expected: []interface{}{nil, nil, nil, nil, nil, 2, 2, 0, 0}, Hidden: true, Note: "one-letter words with many copies; a longer query than any stored word counts zero"},
+			{Input: trieDrillTLPrefixCountInput(50000), Expected: trieDrillTLPrefixCountExpected(50000), Hidden: true, Timeout: 5000, Note: "50000 different words, then 49999 prefix counts: adding up the matching words in a Counter is about 2.5 * 10^9 checks and runs out of time; reading the prefix count stored on the trie node is O(L) per call"},
 		},
 		TimeComplexity:  "O(L) per operation",
 		SpaceComplexity: "O(total letters inserted)",
@@ -204,7 +208,7 @@ var TriesDrills = []*Problem{
 				{Title: "Undo along the same path", Explanation: "erase subtracts one on every node of the path, and one from the end count.", CodeSnippet: "node.pass_count -= 1", LineStart: 41, LineEnd: 41},
 			},
 			Alternatives: []AltSolution{
-				{Name: "A Counter of words", Code: "from collections import Counter\n\n\nclass Trie:\n    def __init__(self):\n        self.words = Counter()\n\n    def insert(self, word):\n        self.words[word] += 1\n\n    def countWordsEqualTo(self, word):\n        return self.words[word]\n\n    def countWordsStartingWith(self, prefix):\n        return sum(c for w, c in self.words.items() if w.startswith(prefix))\n\n    def erase(self, word):\n        self.words[word] -= 1", TimeComplexity: "O(1) for equal counts, O(N * L) for prefix counts over N distinct words", SpaceComplexity: "O(total letters inserted)", Explanation: "A hash map of word to count answers equal-to quickly but must scan every stored word for a prefix count. The trie's pass_count gives the same answer by reading one number."},
+				{Name: "A Counter of words", Code: "from collections import Counter\n\n\nclass Trie:\n    def __init__(self):\n        self.words = Counter()\n\n    def insert(self, word):\n        self.words[word] += 1\n\n    def countWordsEqualTo(self, word):\n        return self.words[word]\n\n    def countWordsStartingWith(self, prefix):\n        return sum(c for w, c in self.words.items() if w.startswith(prefix))\n\n    def erase(self, word):\n        self.words[word] -= 1", TooSlow: true, TimeComplexity: "O(1) for equal counts, O(N * L) for prefix counts over N distinct words", SpaceComplexity: "O(total letters inserted)", Explanation: "A hash map of word to count answers equal-to quickly but must scan every stored word for a prefix count. The trie's pass_count gives the same answer by reading one number."},
 			},
 		},
 		SelfCheck: []SelfCheck{
@@ -295,7 +299,7 @@ var TriesDrills = []*Problem{
 		Constraints: []string{
 			"1 <= word.length, prefix.length <= 50",
 			"word and prefix consist only of lowercase English letters",
-			"At most 1000 calls in total",
+			"At most 10^4 calls in total",
 		},
 		Examples: []Example{
 			{Input: "[\"Trie\",\"insert\",\"insert\",\"countNodes\",\"delete\",\"countNodes\",\"contains\",\"startsWith\",\"delete\",\"countNodes\"]\n[[],[\"app\"],[\"apple\"],[],[\"apple\"],[],[\"app\"],[\"appl\"],[\"app\"],[]]", Output: "[null,null,null,5,true,3,true,false,true,0]", Explanation: "With app and apple stored there are 5 nodes. delete(apple) clears the end flag on e, then removes e and l because nothing needs them; a-p-p stay because app ends at the second p. The trie has 3 nodes, and deleting app then removes those too."},
@@ -309,6 +313,7 @@ var TriesDrills = []*Problem{
 			{Input: map[string]interface{}{"operations": []string{"Trie", "insert", "delete", "countNodes", "startsWith", "insert", "countNodes", "contains"}, "values": [][]string{{}, {"cat"}, {"cat"}, {}, {"c"}, {"cat"}, {}, {"cat"}}}, Expected: []interface{}{nil, nil, true, 0, false, nil, 3, true}, Hidden: true, Note: "deleting the only word empties the trie, and it can be refilled"},
 			{Input: map[string]interface{}{"operations": []string{"Trie", "insert", "insert", "insert", "delete", "countNodes", "delete", "countNodes", "delete", "countNodes", "delete"}, "values": [][]string{{}, {"a"}, {"ab"}, {"abc"}, {"abc"}, {}, {"ab"}, {}, {"a"}, {}, {"a"}}}, Expected: []interface{}{nil, nil, nil, nil, true, 2, true, 1, true, 0, false}, Hidden: true, Note: "a chain of words peels off from the longest end; deleting twice returns false the second time"},
 			{Input: map[string]interface{}{"operations": []string{"Trie", "insert", "insert", "insert", "delete", "countNodes", "contains", "contains", "contains", "delete", "delete", "countNodes"}, "values": [][]string{{}, {"abc"}, {"abd"}, {"abe"}, {"abd"}, {}, {"abc"}, {"abe"}, {"abd"}, {"abc"}, {"abe"}, {}}}, Expected: []interface{}{nil, nil, nil, nil, true, 4, true, true, false, true, true, 0}, Hidden: true, Note: "pruning stops at the branching node while siblings remain, and runs all the way once they are gone"},
+			{Input: trieDrillTLCountInput(5000, true), Expected: trieDrillTLCountExpected(5000, true), Hidden: true, Timeout: 5000, Note: "5000 words of 50 letters (about 240000 nodes), one delete, then 4998 countNodes calls: counting the nodes recursively per call is over 10^9 node visits and runs out of time; a counter kept by insert and delete answers each call in O(1)"},
 		},
 		TimeComplexity:  "O(L) per operation",
 		SpaceComplexity: "O(L) for the path beyond the trie",
@@ -341,7 +346,7 @@ var TriesDrills = []*Problem{
 				{Title: "Remove the dead node", Explanation: "Delete it from its parent's children and keep the node count in step.", CodeSnippet: "del path[i - 1].children[word[i - 1]]\nself.nodes -= 1", LineStart: 51, LineEnd: 52},
 			},
 			Alternatives: []AltSolution{
-				{Name: "Recursive delete", Code: "class TrieNode:\n    def __init__(self):\n        self.children = {}\n        self.is_end = False\n\n\nclass Trie:\n    def __init__(self):\n        self.root = TrieNode()\n\n    def insert(self, word):\n        node = self.root\n        for ch in word:\n            if ch not in node.children:\n                node.children[ch] = TrieNode()\n            node = node.children[ch]\n        node.is_end = True\n\n    def contains(self, word):\n        node = self.root\n        for ch in word:\n            if ch not in node.children:\n                return False\n            node = node.children[ch]\n        return node.is_end\n\n    def startsWith(self, prefix):\n        node = self.root\n        for ch in prefix:\n            if ch not in node.children:\n                return False\n            node = node.children[ch]\n        return True\n\n    def countNodes(self):\n        def count(node):\n            return sum(1 + count(child) for child in node.children.values())\n        return count(self.root)\n\n    def delete(self, word):\n        if not self.contains(word):\n            return False\n\n        def remove(node, i):\n            # returns True when this node can be removed from its parent\n            if i == len(word):\n                node.is_end = False\n            else:\n                child = node.children[word[i]]\n                if remove(child, i + 1):\n                    del node.children[word[i]]\n            return not node.is_end and not node.children\n\n        remove(self.root, 0)\n        return True", TimeComplexity: "O(L) per delete, O(nodes) per countNodes", SpaceComplexity: "O(L) recursion depth", Explanation: "The recursive version lets each call report 'I am now dead' to its parent, which then removes the child on the way back up. It does the same pruning without storing the path, and counts nodes by traversal rather than with a counter."},
+				{Name: "Recursive delete", Code: "class TrieNode:\n    def __init__(self):\n        self.children = {}\n        self.is_end = False\n\n\nclass Trie:\n    def __init__(self):\n        self.root = TrieNode()\n\n    def insert(self, word):\n        node = self.root\n        for ch in word:\n            if ch not in node.children:\n                node.children[ch] = TrieNode()\n            node = node.children[ch]\n        node.is_end = True\n\n    def contains(self, word):\n        node = self.root\n        for ch in word:\n            if ch not in node.children:\n                return False\n            node = node.children[ch]\n        return node.is_end\n\n    def startsWith(self, prefix):\n        node = self.root\n        for ch in prefix:\n            if ch not in node.children:\n                return False\n            node = node.children[ch]\n        return True\n\n    def countNodes(self):\n        def count(node):\n            return sum(1 + count(child) for child in node.children.values())\n        return count(self.root)\n\n    def delete(self, word):\n        if not self.contains(word):\n            return False\n\n        def remove(node, i):\n            # returns True when this node can be removed from its parent\n            if i == len(word):\n                node.is_end = False\n            else:\n                child = node.children[word[i]]\n                if remove(child, i + 1):\n                    del node.children[word[i]]\n            return not node.is_end and not node.children\n\n        remove(self.root, 0)\n        return True", TooSlow: true, TimeComplexity: "O(L) per delete, O(nodes) per countNodes", SpaceComplexity: "O(L) recursion depth", Explanation: "The recursive version lets each call report 'I am now dead' to its parent, which then removes the child on the way back up. It does the same pruning without storing the path, and counts nodes by traversal rather than with a counter."},
 			},
 		},
 		SelfCheck: []SelfCheck{
@@ -421,4 +426,95 @@ var TriesDrills = []*Problem{
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, TriesDrills...)
+}
+
+// trieDrillTLWords are n distinct 50-letter words: 3 letters that spell i in
+// base 26, then 47 a's, so each word has a 47-node tail of its own.
+func trieDrillTLWords(n int) []string {
+	tail := make([]byte, 47)
+	for i := range tail {
+		tail[i] = 'a'
+	}
+	words := make([]string, n)
+	for i := range words {
+		words[i] = string([]byte{byte('a' + i/676%26), byte('a' + i/26%26), byte('a' + i%26)}) + string(tail)
+	}
+	return words
+}
+
+// trieDrillTLNodes counts the trie nodes (root excluded) for a set of words:
+// in sorted order each word adds the letters past its common prefix with the
+// word before it.
+func trieDrillTLNodes(words []string) int {
+	sorted := append([]string(nil), words...)
+	sort.Strings(sorted)
+	total, prev := 0, ""
+	for _, w := range sorted {
+		k := 0
+		for k < len(w) && k < len(prev) && w[k] == prev[k] {
+			k++
+		}
+		total += len(w) - k
+		prev = w
+	}
+	return total
+}
+
+// trieDrillTLCountInput inserts n words, then (with del) deletes the first
+// one, then calls countNodes until there are 2n - 1 calls after the
+// constructor.
+func trieDrillTLCountInput(n int, del bool) map[string]interface{} {
+	ops := []string{"Trie"}
+	vals := [][]string{{}}
+	for _, w := range trieDrillTLWords(n) {
+		ops = append(ops, "insert")
+		vals = append(vals, []string{w})
+	}
+	if del {
+		ops = append(ops, "delete")
+		vals = append(vals, []string{trieDrillTLWords(1)[0]})
+	}
+	for len(ops) < 2*n {
+		ops = append(ops, "countNodes")
+		vals = append(vals, []string{})
+	}
+	return map[string]interface{}{"operations": ops, "values": vals}
+}
+
+func trieDrillTLCountExpected(n int, del bool) []interface{} {
+	words := trieDrillTLWords(n)
+	out := make([]interface{}, 1+n, 2*n)
+	if del {
+		out = append(out, true)
+		words = words[1:]
+	}
+	count := trieDrillTLNodes(words)
+	for len(out) < 2*n {
+		out = append(out, count)
+	}
+	return out
+}
+
+// trieDrillTLPrefixCountInput inserts n different words "w" + 4 letters, then
+// asks countWordsStartingWith("w"), which every word matches, n - 1 times.
+func trieDrillTLPrefixCountInput(n int) map[string]interface{} {
+	ops := []string{"Trie"}
+	vals := [][]string{{}}
+	for i := 0; i < n; i++ {
+		ops = append(ops, "insert")
+		vals = append(vals, []string{"w" + string([]byte{byte('a' + i/17576%26), byte('a' + i/676%26), byte('a' + i/26%26), byte('a' + i%26)})})
+	}
+	for i := 0; i < n-1; i++ {
+		ops = append(ops, "countWordsStartingWith")
+		vals = append(vals, []string{"w"})
+	}
+	return map[string]interface{}{"operations": ops, "values": vals}
+}
+
+func trieDrillTLPrefixCountExpected(n int) []interface{} {
+	out := make([]interface{}, 1+n, 2*n)
+	for i := 0; i < n-1; i++ {
+		out = append(out, n)
+	}
+	return out
 }

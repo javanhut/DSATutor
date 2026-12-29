@@ -260,6 +260,7 @@
     iv.active = { problemId, title: p.title, level, duration, startedAt, key: `interview:${problemId}:${startedAt}`, draftKey: draftKeyNow, draft };
     iv.ending = false;
     document.body.classList.add('interview-active');
+    lockLanguage(true);
     document.querySelector('#practice-mode .tab-btn[data-tab="description"]')?.click();
     if (typeof stopLessonAudio === 'function') stopLessonAudio();
     mountBar();
@@ -287,6 +288,16 @@
     $('iv-talk').onclick = () => window.dsaTutor.open();
   }
 
+  // The language is fixed for the whole interview, as it is in the real one:
+  // switching would swap the document for another language's starter code
+  // and grade the final code in a language the interviewer never saw.
+  function lockLanguage(on) {
+    const picker = $('practice-language');
+    if (!picker) return;
+    picker.disabled = on;
+    picker.title = on ? 'The language is fixed for the interview' : '';
+  }
+
   function tick() {
     if (!iv.active) return;
     const left = iv.active.duration - elapsedSeconds();
@@ -303,6 +314,7 @@
     clearInterval(iv.timer);
     iv.timer = null;
     document.body.classList.remove('interview-active');
+    lockLanguage(false);
     $('interview-bar')?.remove();
     const a = iv.active;
     iv.active = null;

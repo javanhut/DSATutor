@@ -1,5 +1,7 @@
 package practice
 
+import "math/rand"
+
 // IntervalsDrills are the interval foundations: the one-line overlap test, a two-pointer walk over two
 // sorted lists, the merge loop kept as a running number, the start/end sort
 // that makes one running value enough (covered intervals), the sweep-line
@@ -82,7 +84,7 @@ var IntervalsDrills = []*Problem{
 		Tags:            []string{"Intervals", "Two Pointers", "Foundations"},
 		RelatedChapters: []int{18},
 		Description:     "You are given two lists of **closed** intervals, `firstList` and `secondList`. Inside each list the intervals are sorted by start and are pairwise disjoint (no two intervals in the same list share a point). A closed interval `[a, b]` contains every point from `a` to `b`, both ends included, so `[1,3]` and `[3,5]` meet at the single point 3.\n\nReturn every non-empty intersection between an interval of the first list and an interval of the second, as a list of `[start, end]` pairs sorted by start. A single shared point is the interval `[p, p]` and must be included.\n\nUse two pointers, one per list. Intersect the two current intervals if they overlap, then advance the pointer of the interval that **ends first**: it cannot overlap anything further along in the other list.",
-		Constraints:     []string{"0 <= firstList.length, secondList.length <= 1000", "firstList[i].length == secondList[j].length == 2", "0 <= start <= end <= 1000000000 for every interval", "Each list is sorted and its intervals are disjoint; all intervals are closed"},
+		Constraints:     []string{"0 <= firstList.length, secondList.length <= 50000", "firstList[i].length == secondList[j].length == 2", "0 <= start <= end <= 1000000000 for every interval", "Each list is sorted and its intervals are disjoint; all intervals are closed"},
 		Examples: []Example{
 			{Input: "firstList = [[1,3],[5,7]], secondList = [[2,6]]", Output: "[[2,3],[5,6]]", Explanation: "[2,6] overlaps [1,3] on [2,3] and [5,7] on [5,6]. Both pieces are reported."},
 			{Input: "firstList = [[1,3]], secondList = [[3,5]]", Output: "[[3,3]]", Explanation: "The closed intervals touch at 3, which is a one-point intersection."},
@@ -98,6 +100,7 @@ var IntervalsDrills = []*Problem{
 			{Input: map[string]interface{}{"firstList": [][]int{{1, 2}, {4, 5}}, "secondList": [][]int{{1, 2}, {4, 5}}}, Expected: [][]int{{1, 2}, {4, 5}}, Hidden: true, Note: "identical lists"},
 			{Input: map[string]interface{}{"firstList": [][]int{{1, 4}, {6, 8}}, "secondList": [][]int{{2, 4}, {7, 9}}}, Expected: [][]int{{2, 4}, {7, 8}}, Hidden: true, Note: "equal ends: either pointer may advance"},
 			{Input: map[string]interface{}{"firstList": [][]int{{3, 5}, {9, 20}}, "secondList": [][]int{{4, 5}, {7, 10}, {11, 12}, {14, 15}, {16, 20}}}, Expected: [][]int{{4, 5}, {9, 10}, {11, 12}, {14, 15}, {16, 20}}, Hidden: true, Note: "a long interval of the first list meets four of the second"},
+			{Input: map[string]interface{}{"firstList": itdStepped(40000, 0, 5), "secondList": itdStepped(40000, 3, 8)}, Expected: itdStepped(40000, 3, 5), Hidden: true, Timeout: 5000, Note: "40000 intervals in each list, each meeting one of the other: intersecting every pair is 1.6 * 10^9 checks and runs out of time; walking both lists with two pointers is O(n + m)"},
 		},
 		TimeComplexity:  "O(n + m)",
 		SpaceComplexity: "O(1)",
@@ -125,7 +128,7 @@ var IntervalsDrills = []*Problem{
 				{Title: "Advance the one that ends first", Explanation: "That interval cannot meet anything later in the other list, so move its pointer. On a tie the else branch moves j; the next pair then comes out empty or valid.", CodeSnippet: "if firstList[i][1] < secondList[j][1]:\n    i += 1\nelse:\n    j += 1", LineStart: 9, LineEnd: 12},
 			},
 			Alternatives: []AltSolution{
-				{Name: "Check every pair", Code: "def intervalIntersection(firstList, secondList):\n    result = []\n    for a in firstList:\n        for b in secondList:\n            start = max(a[0], b[0])\n            end = min(a[1], b[1])\n            if start <= end:\n                result.append([start, end])\n    return result", TimeComplexity: "O(n * m)", SpaceComplexity: "O(1) extra beyond the output", Explanation: "Intersect every pair and keep the non-empty ones. Because both lists are sorted and disjoint the output is already in order, but most of the n * m comparisons are wasted."},
+				{Name: "Check every pair", TooSlow: true, Code: "def intervalIntersection(firstList, secondList):\n    result = []\n    for a in firstList:\n        for b in secondList:\n            start = max(a[0], b[0])\n            end = min(a[1], b[1])\n            if start <= end:\n                result.append([start, end])\n    return result", TimeComplexity: "O(n * m)", SpaceComplexity: "O(1) extra beyond the output", Explanation: "Intersect every pair and keep the non-empty ones. Because both lists are sorted and disjoint the output is already in order, but most of the n * m comparisons are wasted."},
 			},
 		},
 		SelfCheck: []SelfCheck{
@@ -227,6 +230,7 @@ var IntervalsDrills = []*Problem{
 			{Input: map[string]interface{}{"intervals": [][]int{{1, 10}, {2, 5}, {3, 7}}}, Expected: 1, Hidden: true, Note: "[3,7] is covered by [1,10] even though the previous interval [2,5] ends before 7: compare with the largest end, not the previous one"},
 			{Input: map[string]interface{}{"intervals": [][]int{{1, 2}, {3, 4}, {5, 6}}}, Expected: 3, Hidden: true, Note: "disjoint intervals all remain"},
 			{Input: map[string]interface{}{"intervals": [][]int{{1, 4}, {2, 3}, {2, 5}, {4, 6}}}, Expected: 3, Hidden: true, Note: "[2,3] is covered by [1,4]; the other three stay"},
+			{Input: map[string]interface{}{"intervals": itdNested(18000)}, Expected: 36000, Hidden: true, Timeout: 5000, Note: "72000 intervals in 18000 groups of four, two of which stay per group: comparing every pair is about 5 * 10^9 checks and runs out of time; sorting by start (then longer first) and tracking the furthest end is O(n log n)"},
 		},
 		TimeComplexity:  "O(n log n)",
 		SpaceComplexity: "O(1)",
@@ -254,7 +258,7 @@ var IntervalsDrills = []*Problem{
 				{Title: "Skip the covered ones", Explanation: "If the end does not pass the furthest end, an earlier interval started no later and ends no earlier, so it covers this one. Nothing changes.", CodeSnippet: "return remaining", LineStart: 9, LineEnd: 9},
 			},
 			Alternatives: []AltSolution{
-				{Name: "Compare every pair", Code: "def removeCoveredIntervals(intervals):\n    remaining = 0\n    for i, (a, b) in enumerate(intervals):\n        covered = False\n        for j, (c, d) in enumerate(intervals):\n            if i != j and c <= a and b <= d:\n                covered = True\n        if not covered:\n            remaining += 1\n    return remaining", TimeComplexity: "O(n^2)", SpaceComplexity: "O(1)", Explanation: "Check each interval against every other. It follows the definition directly; the sort makes one number enough."},
+				{Name: "Compare every pair", TooSlow: true, Code: "def removeCoveredIntervals(intervals):\n    remaining = 0\n    for i, (a, b) in enumerate(intervals):\n        covered = False\n        for j, (c, d) in enumerate(intervals):\n            if i != j and c <= a and b <= d:\n                covered = True\n        if not covered:\n            remaining += 1\n    return remaining", TimeComplexity: "O(n^2)", SpaceComplexity: "O(1)", Explanation: "Check each interval against every other. It follows the definition directly; the sort makes one number enough."},
 			},
 		},
 		SelfCheck: []SelfCheck{
@@ -291,6 +295,7 @@ var IntervalsDrills = []*Problem{
 			{Input: map[string]interface{}{"intervals": [][]int{{5, 5}, {5, 5}}}, Expected: 2, Hidden: true, Note: "two single points at the same spot"},
 			{Input: map[string]interface{}{"intervals": [][]int{{6, 9}, {1, 7}, {3, 4}, {5, 6}}}, Expected: 3, Hidden: true, Note: "unsorted: [6,9], [1,7] and [5,6] all contain the point 6"},
 			{Input: map[string]interface{}{"intervals": [][]int{{1, 5}, {5, 9}, {5, 6}}}, Expected: 3, Hidden: true, Note: "three intervals meet at the point 5: ends must come after starts"},
+			{Input: map[string]interface{}{"intervals": itdSliding(100000, 777)}, Expected: 778, Hidden: true, Timeout: 5000, Note: "100000 intervals [i, i + 777] in shuffled order, the largest input: at most 778 share a point. Counting at every start is 10^10 checks and runs out of time; sorting the 2n events is O(n log n)"},
 		},
 		TimeComplexity:  "O(n log n)",
 		SpaceComplexity: "O(n)",
@@ -318,7 +323,7 @@ var IntervalsDrills = []*Problem{
 				{Title: "Close an interval", Explanation: "An end subtracts one. The peak never rises here, so nothing else is needed.", CodeSnippet: "current -= 1", LineStart: 13, LineEnd: 13},
 			},
 			Alternatives: []AltSolution{
-				{Name: "Count at every start", Code: "def maxOverlap(intervals):\n    best = 0\n    for point, _ in intervals:\n        count = sum(1 for start, end in intervals if start <= point <= end)\n        best = max(best, count)\n    return best", TimeComplexity: "O(n^2)", SpaceComplexity: "O(1)", Explanation: "The maximum overlap is reached at some interval's start, so test just those points against every interval. It is right but rescans the list for every start."},
+				{Name: "Count at every start", TooSlow: true, Code: "def maxOverlap(intervals):\n    best = 0\n    for point, _ in intervals:\n        count = sum(1 for start, end in intervals if start <= point <= end)\n        best = max(best, count)\n    return best", TimeComplexity: "O(n^2)", SpaceComplexity: "O(1)", Explanation: "The maximum overlap is reached at some interval's start, so test just those points against every interval. It is right but rescans the list for every start."},
 			},
 		},
 		SelfCheck: []SelfCheck{
@@ -394,4 +399,39 @@ var IntervalsDrills = []*Problem{
 
 func init() {
 	EmbeddedProblems = append(EmbeddedProblems, IntervalsDrills...)
+}
+
+// itdStepped is n intervals [10i + lo, 10i + hi]. With (0, 5) and (3, 8)
+// each pair i meets only its own partner, in [10i + 3, 10i + 5].
+func itdStepped(n, lo, hi int) [][]int {
+	intervals := make([][]int, n)
+	for i := range intervals {
+		intervals[i] = []int{10*i + lo, 10*i + hi}
+	}
+	return intervals
+}
+
+// itdNested is k groups of four, shuffled: [5j, 5j+4] stays, [5j+1, 5j+3]
+// and [5j+2, 5j+3] sit inside it, and [5j+3, 5j+5] pokes out past it and
+// starts before the next group, so it stays too: 2k remain.
+func itdNested(k int) [][]int {
+	intervals := make([][]int, 0, 4*k)
+	for j := 0; j < k; j++ {
+		b := 5 * j
+		intervals = append(intervals, []int{b, b + 4}, []int{b + 1, b + 3}, []int{b + 2, b + 3}, []int{b + 3, b + 5})
+	}
+	rand.New(rand.NewSource(4)).Shuffle(len(intervals), func(a, b int) {
+		intervals[a], intervals[b] = intervals[b], intervals[a]
+	})
+	return intervals
+}
+
+// itdSliding is the closed intervals [i, i+k] for i in 0..n-1, shuffled: a
+// point p is inside those with p-k <= i <= p, so at most k+1 at once.
+func itdSliding(n, k int) [][]int {
+	intervals := make([][]int, n)
+	for idx, i := range rand.New(rand.NewSource(5)).Perm(n) {
+		intervals[idx] = []int{i, i + k}
+	}
+	return intervals
 }
